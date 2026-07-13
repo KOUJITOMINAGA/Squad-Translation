@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>衛星コンポーネント・カタログ JP | ホーム</title>
+<meta name="description" content="衛星コンポーネントを日本語で探し、比べ、選ぶ。9サブシステム・50種別・80件超のコンポーネントを収録した検索カタログ。比較・ミッションデザイナ・RFQ作成機能付き。">
+<meta name="theme-color" content="#0C1526">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:site_name" content="SAT-CAT/JP">
+<meta property="og:title" content="SAT-CAT/JP | 衛星コンポーネント・カタログ 日本語版">
+<meta property="og:description" content="衛星コンポーネントを日本語で探し、比べ、選ぶ。9サブシステム・50種別・80件超のコンポーネントを収録した検索カタログ。比較・ミッションデザイナ・RFQ作成機能付き。">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:image" content="assets/icons/og-image.png">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/favicon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">SAT-CAT/JP</span>
+      <span class="brand-sub">衛星コンポーネント・カタログ 日本語版</span>
+    </a>
+    <nav class="nav">
+      <a href="index.html" class="active">ホーム</a>
+      <a href="catalog.html">カタログ検索</a>
+      <a href="designer.html">ミッションデザイナ</a>
+      <a href="calc.html">計算ツール</a>
+      <a href="vendors.html">ベンダー</a>
+      <a href="catalog.html?region=jp">国産</a>
+    </nav>
+  </div>
+</header>
+<div class="ruler" aria-hidden="true"></div>
+
+<section class="hero">
+  <div>
+    <h1>衛星コンポーネントを、<br>日本語で<span class="accent">探し、比べ、選ぶ。</span></h1>
+    <p class="hero-lede">
+      SatCatalog型の海外マーケットプレイスを参考に、日本語での検索性と「比較検討」の体験を強化したカタログサイトです。
+      サブシステム・地域・キーワードで絞り込み、質量・消費電力・TRLを正規化ゲージで一覧し、最大3件を並列比較できます。
+      ログイン不要、ローカル環境だけで完結します。
+    </p>
+    <form class="hero-search" action="catalog.html" method="get" role="search">
+      <input type="search" name="q" placeholder="製品名・メーカー・種別・キーワードで検索(例: リアクションホイール)" aria-label="カタログ検索">
+      <button type="submit" class="btn btn-primary">検索</button>
+    </form>
+    <div class="hero-actions">
+      <a class="btn btn-ghost" href="catalog.html">カタログを見る</a>
+      <a class="btn btn-ghost" href="designer.html">ミッションデザイナ</a>
+      <a class="btn btn-ghost" href="catalog.html?region=jp">国産品のみ表示</a>
+    </div>
+  </div>
+  <aside class="hero-side">
+    <div class="hero-visual" aria-hidden="true">
+      <svg viewBox="0 0 420 240" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="earthG" cx="50%" cy="0%" r="90%">
+            <stop offset="0%" stop-color="#2A5A8C"/><stop offset="55%" stop-color="#153A55"/><stop offset="100%" stop-color="#0B1A30"/>
+          </radialGradient>
+          <linearGradient id="limb" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#7FC4E8" stop-opacity="0.85"/><stop offset="100%" stop-color="#7FC4E8" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <rect width="420" height="240" fill="#0A1322"/>
+        <!-- 星 -->
+        <g fill="#C9D8EE">
+          <circle class="tw"  cx="40"  cy="34"  r="1.2"/><circle class="tw2" cx="112" cy="18"  r="0.9"/>
+          <circle class="tw2" cx="205" cy="42"  r="1.1"/><circle class="tw"  cx="298" cy="24"  r="0.9"/>
+          <circle class="tw"  cx="368" cy="52"  r="1.2"/><circle class="tw2" cx="330" cy="96"  r="0.8"/>
+          <circle class="tw"  cx="70"  cy="88"  r="0.8"/><circle class="tw2" cx="152" cy="70"  r="1.0"/>
+          <circle cx="250" cy="88" r="0.7" opacity="0.5"/><circle cx="390" cy="120" r="0.8" opacity="0.5"/>
+        </g>
+        <!-- 地球のリム -->
+        <circle cx="210" cy="470" r="270" fill="url(#earthG)"/>
+        <path d="M-60 200 A270 270 0 0 1 480 200" fill="none" stroke="url(#limb)" stroke-width="2.5" transform="translate(0,1)"/>
+        <!-- 軌道 -->
+        <ellipse cx="210" cy="150" rx="180" ry="62" fill="none" stroke="#3B5578" stroke-width="1" stroke-dasharray="3 5"/>
+        <path id="orbitPath" d="M30 150 a180 62 0 1 0 360 0 a180 62 0 1 0 -360 0" fill="none" stroke="none"/>
+        <!-- 周回する衛星 -->
+        <g>
+          <g transform="scale(1)">
+            <rect x="-7" y="-5" width="14" height="10" rx="1.5" fill="#0E1B30" stroke="#8FB4DC" stroke-width="1.4"/>
+            <rect x="-25" y="-3" width="14" height="6" fill="none" stroke="#D4A94E" stroke-width="1.2"/>
+            <rect x="11"  y="-3" width="14" height="6" fill="none" stroke="#D4A94E" stroke-width="1.2"/>
+            <line x1="0" y1="-5" x2="0" y2="-11" stroke="#8FB4DC" stroke-width="1"/>
+            <circle cx="0" cy="-12.5" r="1.4" fill="#D4A94E"/>
+          </g>
+          <animateMotion dur="16s" repeatCount="indefinite" rotate="auto">
+            <mpath href="#orbitPath" xlink:href="#orbitPath"/>
+          </animateMotion>
+        </g>
+        <!-- スキャンライン -->
+        <g class="scanline"><rect x="0" y="0" width="2" height="240" fill="#6FD3E7" opacity="0.16"/></g>
+      </svg>
+      <div class="scene-caption">LEO PASS — LIVE TELEMETRY (SIM)</div>
+    </div>
+    <div class="hero-panel">
+      <h2>Database Status</h2>
+      <div class="stat-row"><span class="k">収録コンポーネント</span><span class="v" id="stat-total">—</span></div>
+      <div class="stat-row"><span class="k">サブシステム分類</span><span class="v" id="stat-subsys">—</span></div>
+      <div class="stat-row"><span class="k">国産(日本)エントリ</span><span class="v" id="stat-jp">—</span></div>
+      <div class="stat-row"><span class="k">フライト実績 TRL 9</span><span class="v" id="stat-trl9">—</span></div>
+      <div class="stat-row"><span class="k">データ種別</span><span class="v">参考値</span></div>
+    </div>
+  </aside>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2>サブシステムから探す</h2>
+    <span class="en">BROWSE BY SUBSYSTEM</span>
+  </div>
+  <div class="subsys-grid" id="subsys-grid"></div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2>本サイトの改良ポイント</h2>
+    <span class="en">WHAT'S IMPROVED</span>
+  </div>
+  <div class="improve-grid">
+    <div class="improve-card">
+      <h3>完全日本語のスペック表記</h3>
+      <p>海外カタログでは英語のみのコンポーネント情報を、日本語の解説付きで整理。専門用語も国内の慣用表記(推薬弁、構体、C&DH等)に統一しています。</p>
+    </div>
+    <div class="improve-card">
+      <h3>正規化ゲージによる一覧比較</h3>
+      <p>質量・消費電力・TRLをカード上のゲージで可視化。数値表を読み込む前に、候補間のスケール感を直感的に把握できます。</p>
+    </div>
+    <div class="improve-card">
+      <h3>最大3件の並列比較</h3>
+      <p>本家にない比較トレイ機能。気になる製品を追加していくと、主要スペックを1つの表で横並び比較でき、最良値をハイライトします。</p>
+    </div>
+    <div class="improve-card">
+      <h3>国産コンポーネントの明示</h3>
+      <p>日本メーカーの製品にはゴールドの国産タグを付与。国内調達・輸出管理の観点からの絞り込みをワンクリックで行えます。</p>
+    </div>
+    <div class="improve-card">
+      <h3>ソートと複合フィルタ</h3>
+      <p>サブシステム×地域×キーワードの複合絞り込みに加え、質量・TRL・価格帯でのソートに対応。URLパラメータで検索状態を共有できます。</p>
+    </div>
+    <div class="improve-card">
+      <h3>ログイン不要・ローカル完結</h3>
+      <p>会員登録やサーバは不要。フォルダを開くだけで全機能が動作し、社内ネットワークやオフライン環境でも利用できます。</p>
+    </div>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>SAT-CAT/JP — 衛星コンポーネント・カタログ 日本語版(社内リファレンス版)</div>
+    <div>掲載スペックは公開情報に基づく参考値です。正式値は各メーカーの最新データシートをご確認ください。</div>
+  </div>
+</footer>
+
+<script src="assets/catalog-data.js"></script>
+<script src="assets/i18n.js"></script>
+<script>
+(function () {
+  // モーション低減設定ではSMILアニメーションを停止
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.querySelectorAll("animateMotion, animate").forEach(a => a.remove());
+  }
+  // 統計+サブシステムカード(言語切替で再描画)
+  function renderHome() {
+    document.getElementById("stat-total").textContent = I18N.unit(COMPONENTS.length, "件");
+    document.getElementById("stat-subsys").textContent = I18N.unit(Object.keys(SUBSYSTEMS).length, "系");
+    document.getElementById("stat-jp").textContent = I18N.unit(COMPONENTS.filter(c => c.region === "jp").length, "件");
+    document.getElementById("stat-trl9").textContent = I18N.unit(COMPONENTS.filter(c => c.trl >= 9).length, "件");
+
+    const grid = document.getElementById("subsys-grid");
+    grid.innerHTML = "";
+    Object.entries(SUBSYSTEMS).forEach(([key, s]) => {
+      const n = COMPONENTS.filter(c => c.sub === key).length;
+      const a = document.createElement("a");
+      a.className = "subsys-card";
+      a.href = "catalog.html?sub=" + key;
+      a.innerHTML =
+        '<span class="code">' + s.en + '</span>' +
+        '<h3>' + I18N.tSubLabel(key) + '</h3>' +
+        '<p>' + I18N.tSubDesc(key, s.desc) + '</p>' +
+        '<div class="count">' + (I18N.lang === "en" ? n + " listed" : n + " 件収録") + '</div>';
+      grid.appendChild(a);
+    });
+  }
+  renderHome();
+  window.__satcatHooks = window.__satcatHooks || [];
+  window.__satcatHooks.push(renderHome);
+})();
+</script>
+</body>
+</html>

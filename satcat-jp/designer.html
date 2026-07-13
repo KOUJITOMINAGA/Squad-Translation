@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ミッションデザイナ | SAT-CAT/JP</title>
+<meta name="description" content="サブシステムごとに部品を選ぶと質量・消費電力・TRLバジェットを自動集計。構想検討の当たり付けに。構成はURLで共有できます。">
+<meta name="theme-color" content="#0C1526">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:site_name" content="SAT-CAT/JP">
+<meta property="og:title" content="ミッションデザイナ | SAT-CAT/JP">
+<meta property="og:description" content="サブシステムごとに部品を選ぶと質量・消費電力・TRLバジェットを自動集計。構想検討の当たり付けに。構成はURLで共有できます。">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:image" content="assets/icons/og-image.png">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/favicon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">SAT-CAT/JP</span>
+      <span class="brand-sub">衛星コンポーネント・カタログ 日本語版</span>
+    </a>
+    <nav class="nav">
+      <a href="index.html">ホーム</a>
+      <a href="catalog.html">カタログ検索</a>
+      <a href="designer.html" class="active">ミッションデザイナ</a>
+      <a href="calc.html">計算ツール</a>
+      <a href="vendors.html">ベンダー</a>
+      <a href="catalog.html?region=jp">国産</a>
+    </nav>
+  </div>
+</header>
+<div class="ruler" aria-hidden="true"></div>
+
+<section class="section">
+  <div class="section-head">
+    <h2>ミッションデザイナ</h2>
+    <span class="en">EARLY FORMULATION — MASS &amp; POWER BUDGET</span>
+  </div>
+  <p class="section-lede">
+    サブシステムごとにカタログから部品を選ぶと、質量・消費電力・成熟度(TRL)のバジェットをその場で自動集計します。
+    構想検討(Pre-Phase A)レベルの当たり付けにご利用ください。数値はすべて参考値です。
+  </p>
+
+  <div class="dsg-totals" aria-live="polite">
+    <div class="dsg-total"><span class="k">合計質量</span><span class="v mono" id="dsg-mass">—</span></div>
+    <div class="dsg-total"><span class="k">合計消費電力</span><span class="v mono" id="dsg-power">—</span></div>
+    <div class="dsg-total"><span class="k">成熟度</span><span class="v mono" id="dsg-trl">—</span></div>
+    <div class="dsg-total"><span class="k">選択点数</span><span class="v mono" id="dsg-count">—</span></div>
+    <div class="dsg-total wide"><span class="k">クラス目安</span><span class="v" id="dsg-class">—</span></div>
+  </div>
+
+  <div id="designer-root" class="dsg-rows"></div>
+
+  <div class="dsg-actions">
+    <button class="btn btn-primary" id="dsg-copy">構成メモをコピー</button>
+    <button class="btn btn-primary" id="dsg-share">構成URLをコピー</button>
+    <button class="btn btn-ghost" id="dsg-clear">すべてクリア</button>
+    <a class="btn btn-ghost" href="catalog.html">カタログで探す →</a>
+  </div>
+  <p class="note">※ 質量クラスの目安はコンポーネント合計のみで、構体マージン・ハーネス・推進薬等は含みません。</p>
+</section>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>SAT-CAT/JP — 衛星コンポーネント・カタログ 日本語版(社内リファレンス版)</div>
+    <div>データはすべて参考値です。</div>
+  </div>
+</footer>
+
+<script src="assets/catalog-data.js"></script>
+<script src="assets/i18n.js"></script>
+<script src="assets/designer.js"></script>
+</body>
+</html>

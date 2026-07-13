@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>計算ツール | SAT-CAT/JP</title>
+<meta name="description" content="円軌道の周期・速度、ホーマン遷移ΔV、ツィオルコフスキーの式による推進薬量、自由空間伝搬損失(FSPL)の簡易計算ツール。">
+<meta name="theme-color" content="#0C1526">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:site_name" content="SAT-CAT/JP">
+<meta property="og:title" content="計算ツール | SAT-CAT/JP">
+<meta property="og:description" content="衛星設計の当たり付けに使える4つの簡易計算ツール。">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:image" content="assets/icons/og-image.png">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/favicon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">SAT-CAT/JP</span>
+      <span class="brand-sub">衛星コンポーネント・カタログ 日本語版</span>
+    </a>
+    <nav class="nav">
+      <a href="index.html">ホーム</a>
+      <a href="catalog.html">カタログ検索</a>
+      <a href="designer.html">ミッションデザイナ</a>
+      <a href="calc.html" class="active">計算ツール</a>
+      <a href="vendors.html">ベンダー</a>
+    </nav>
+  </div>
+</header>
+<div class="ruler" aria-hidden="true"></div>
+
+<section class="section">
+  <div class="section-head">
+    <h2>計算ツール</h2>
+    <span class="en">QUICK ENGINEERING CALCULATORS</span>
+  </div>
+  <p class="section-lede">
+    構想検討の当たり付けに使える簡易計算ツールです。入力すると即座に結果が表示されます。いずれも理想化した式に基づく概算であり、詳細設計には各分野の正式な解析をご利用ください。
+  </p>
+  <div id="calc-root" class="calc-grid"></div>
+</section>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>SAT-CAT/JP — 衛星コンポーネント・カタログ 日本語版(社内リファレンス版)</div>
+    <div>データはすべて参考値です。</div>
+  </div>
+</footer>
+
+<script src="assets/catalog-data.js"></script>
+<script src="assets/i18n.js"></script>
+<script src="assets/calc.js"></script>
+</body>
+</html>

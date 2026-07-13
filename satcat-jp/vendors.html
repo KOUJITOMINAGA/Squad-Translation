@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ベンダーディレクトリ | SAT-CAT/JP</title>
+<meta name="description" content="収録コンポーネントのメーカー一覧。国産メーカーを優先表示し、各社の製品検索へ直接移動できます。">
+<meta name="theme-color" content="#0C1526">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:site_name" content="SAT-CAT/JP">
+<meta property="og:title" content="ベンダーディレクトリ | SAT-CAT/JP">
+<meta property="og:description" content="収録コンポーネントのメーカー一覧。国産メーカーを優先表示し、各社の製品検索へ直接移動できます。">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:image" content="assets/icons/og-image.png">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/favicon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">SAT-CAT/JP</span>
+      <span class="brand-sub">衛星コンポーネント・カタログ 日本語版</span>
+    </a>
+    <nav class="nav">
+      <a href="index.html">ホーム</a>
+      <a href="catalog.html">カタログ検索</a>
+      <a href="designer.html">ミッションデザイナ</a>
+      <a href="calc.html">計算ツール</a>
+      <a href="vendors.html" class="active">ベンダー</a>
+      <a href="catalog.html?region=jp">国産</a>
+    </nav>
+  </div>
+</header>
+<div class="ruler" aria-hidden="true"></div>
+
+<section class="section">
+  <div class="section-head">
+    <h2>ベンダーディレクトリ</h2>
+    <span class="en">VENDOR DIRECTORY — <span id="vendor-total">—</span></span>
+  </div>
+  <p class="section-lede">
+    カタログ収録メーカーの一覧です。国産メーカーを先頭に表示しています。各カードからそのメーカーの製品検索に移動できます。
+  </p>
+  <div id="vendor-root" class="vendor-grid" data-linkbase="catalog.html"></div>
+</section>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>SAT-CAT/JP — 衛星コンポーネント・カタログ 日本語版(社内リファレンス版)</div>
+    <div>データはすべて参考値です。</div>
+  </div>
+</footer>
+
+<script src="assets/catalog-data.js"></script>
+<script src="assets/i18n.js"></script>
+<script src="assets/vendors.js"></script>
+</body>
+</html>

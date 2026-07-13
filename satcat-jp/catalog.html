@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>カタログ検索 | 衛星コンポーネント・カタログ JP</title>
+<meta name="description" content="サブシステム・種別・地域・質量/消費電力の上限でコンポーネントを絞り込み。最大3件の並列比較とCSVエクスポートに対応。">
+<meta name="theme-color" content="#0C1526">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:site_name" content="SAT-CAT/JP">
+<meta property="og:title" content="カタログ検索 | SAT-CAT/JP">
+<meta property="og:description" content="サブシステム・種別・地域・質量/消費電力の上限でコンポーネントを絞り込み。最大3件の並列比較とCSVエクスポートに対応。">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:image" content="assets/icons/og-image.png">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/favicon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">SAT-CAT/JP</span>
+      <span class="brand-sub">衛星コンポーネント・カタログ 日本語版</span>
+    </a>
+    <nav class="nav">
+      <a href="index.html">ホーム</a>
+      <a href="catalog.html" class="active">カタログ検索</a>
+      <a href="designer.html">ミッションデザイナ</a>
+      <a href="calc.html">計算ツール</a>
+      <a href="vendors.html">ベンダー</a>
+      <a href="catalog.html?region=jp">国産</a>
+    </nav>
+  </div>
+</header>
+<div class="ruler" aria-hidden="true"></div>
+
+<div class="catalog-layout">
+  <!-- フィルタサイドバー -->
+  <aside class="filters" aria-label="検索フィルタ">
+    <div class="filter-group">
+      <h3>キーワード検索</h3>
+      <input type="search" id="kw" class="search-box" placeholder="製品名・メーカー・種別…">
+    </div>
+    <div class="filter-group">
+      <h3>サブシステム</h3>
+      <div id="f-sub"></div>
+    </div>
+    <div class="filter-group">
+      <h3>種別</h3>
+      <div id="f-type" class="type-facet"></div>
+    </div>
+    <div class="filter-group">
+      <h3>パラメトリック</h3>
+      <label class="filter-num">質量上限
+        <span><input type="number" id="f-mass-max" min="0" inputmode="decimal" placeholder="—"> g 以下</span>
+      </label>
+      <label class="filter-num">消費電力上限
+        <span><input type="number" id="f-power-max" min="0" inputmode="decimal" placeholder="—"> W 以下</span>
+      </label>
+    </div>
+    <div class="filter-group">
+      <h3>地域</h3>
+      <div id="f-region"></div>
+    </div>
+    <div class="filter-group">
+      <h3>成熟度</h3>
+      <label class="filter-option"><input type="checkbox" id="f-trl9"> フライト実績あり(TRL 9)のみ</label>
+    </div>
+    <div class="filter-group">
+      <button class="filter-reset" id="reset">フィルタをリセット</button>
+    </div>
+  </aside>
+
+  <!-- 結果 -->
+  <main>
+    <div class="results-head">
+      <div class="results-count"><strong id="count">0</strong> 件 表示中</div>
+      <button class="export-btn" id="export-csv" title="表示中の検索結果をCSV形式でダウンロード">CSV</button>
+      <select class="sort-select" id="sort" aria-label="並べ替え">
+        <option value="default">標準の並び順</option>
+        <option value="mass-asc">質量が小さい順</option>
+        <option value="mass-desc">質量が大きい順</option>
+        <option value="power-asc">消費電力が小さい順</option>
+        <option value="trl-desc">TRLが高い順</option>
+        <option value="name">名称順</option>
+      </select>
+    </div>
+    <div class="comp-grid" id="results"></div>
+    <div class="empty-state" id="empty" style="display:none">
+      条件に一致するコンポーネントがありません。<br>フィルタを緩めるか、キーワードを変更してください。
+    </div>
+    <p class="note">※ 掲載スペックは公開情報に基づく代表値・参考値です。設計検討の一次スクリーニング用であり、正式な値・最新の仕様は必ず各メーカーのデータシートでご確認ください。</p>
+  </main>
+</div>
+
+<!-- 比較トレイ -->
+<div class="compare-tray" id="tray" aria-live="polite">
+  <div class="tray-inner">
+    <span class="tray-label">比較トレイ(最大3件)</span>
+    <span id="tray-chips"></span>
+    <span class="tray-actions">
+      <button class="btn-sm" id="tray-clear">すべて外す</button>
+      <button class="btn btn-primary" id="tray-compare" style="padding:8px 18px;font-size:13px">比較する</button>
+    </span>
+  </div>
+</div>
+
+<!-- モーダル -->
+<div class="modal-backdrop" id="modal-bg">
+  <div class="modal" role="dialog" aria-modal="true" id="modal-box"></div>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>SAT-CAT/JP — 衛星コンポーネント・カタログ 日本語版(社内リファレンス版)</div>
+    <div>データはすべて参考値です。</div>
+  </div>
+</footer>
+
+<script src="assets/catalog-data.js"></script>
+<script src="assets/i18n.js"></script>
+<script src="assets/art.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
