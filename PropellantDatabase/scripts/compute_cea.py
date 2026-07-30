@@ -5,7 +5,7 @@ from rocketcea.cea_obj_w_units import CEA_Obj
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-PC_LIST_MPA = [0.75, 1.0]
+PC_LIST_MPA = [0.75, 1.0, 1.25, 1.5]
 EPS = 50.0  # assumed vacuum area ratio (documented assumption)
 
 combos = [
