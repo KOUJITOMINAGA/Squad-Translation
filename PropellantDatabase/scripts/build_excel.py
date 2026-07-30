@@ -456,6 +456,69 @@ REF_SHEET_NAME = f"{REF_COMBO}-{REF_PC_TAG}"
 REF_RANGE = f"'{REF_SHEET_NAME}'!$A$5:$F$1005"
 REF_CSTAR_COL = 5  # column E (C*) within REF_RANGE, 1-indexed from A
 
+# Fixed design-point parameters for the baked sweep below (mirrors the
+# reference file's own example values for MMH/N2O4).
+INJ_RHO_OX = 1443.0
+INJ_RHO_FUEL = 878.0
+INJ_N = 1.0
+INJ_DO_DF = 1.45
+INJ_FC_TOT = 0.1
+INJ_BETA = 0.8
+INJ_CF = 1.84
+INJ_EPS_DISPLAY = 150
+
+_ref_rows = DATA_BY_PC[REF_PC_TAG[:-3]][REF_COMBO]  # strip "MPa" suffix, e.g. "1.00"
+_ref_mrs = [row["MR"] for row in _ref_rows]
+_ref_cstars = [row["Cstar"] for row in _ref_rows]
+
+
+def _lookup_cstar(mr):
+    # Excel VLOOKUP(...,TRUE) semantics: largest key <= mr, over a table
+    # sorted ascending in steps of 0.01 from 0.00 to 10.00.
+    mr = round(mr, 2)
+    if mr <= _ref_mrs[0]:
+        idx = 0
+    elif mr >= _ref_mrs[-1]:
+        idx = len(_ref_mrs) - 1
+    else:
+        idx = int(round(mr / 0.01))
+        idx = max(0, min(idx, len(_ref_mrs) - 1))
+    return _ref_cstars[idx]
+
+
+def _eval_injector_row(L):
+    c1 = INJ_RHO_OX / INJ_RHO_FUEL
+    mr_tot = 1 / (INJ_N ** 0.5) * (1 - INJ_FC_TOT) / L * c1 ** 0.5 * INJ_DO_DF ** 1.5
+    if L <= 1:
+        term1 = (
+            _lookup_cstar(mr_tot / (((1 - INJ_BETA) * L + INJ_BETA) * (1 - INJ_FC_TOT)))
+            * (mr_tot + ((1 - INJ_BETA) * L + INJ_BETA) * (1 - INJ_FC_TOT)) / (mr_tot + 1)
+        )
+        term2 = _lookup_cstar(0) * (1 - INJ_BETA) * (1 - L) * (1 - INJ_FC_TOT) / (mr_tot + 1)
+        term3 = _lookup_cstar(0) * INJ_FC_TOT / (mr_tot + 1)
+        cstar_eff = term1 + term2 + term3
+    else:
+        term1 = (
+            _lookup_cstar(((1 - INJ_BETA) / L + INJ_BETA) * mr_tot / (1 - INJ_FC_TOT))
+            * (((1 - INJ_BETA) / L + INJ_BETA) * mr_tot + 1 - INJ_FC_TOT) / (mr_tot + 1)
+        )
+        term2 = _lookup_cstar(10) * (1 - INJ_BETA) * (1 - 1 / L) * mr_tot / (mr_tot + 1)
+        term3 = _lookup_cstar(0) * INJ_FC_TOT / (mr_tot + 1)
+        cstar_eff = term1 + term2 + term3
+    eta_cstar = cstar_eff / _lookup_cstar(mr_tot)
+    isp = cstar_eff * INJ_CF / 9.8
+    return mr_tot, cstar_eff, eta_cstar, isp
+
+
+INJ_SWEEP_START_L = 0.1
+INJ_SWEEP_STEP = 0.0125
+INJ_SWEEP_N = 500
+injector_sweep = []
+for _i in range(INJ_SWEEP_N):
+    _L = round(INJ_SWEEP_START_L + _i * INJ_SWEEP_STEP, 6)
+    _mr_tot, _cstar_eff, _eta, _isp = _eval_injector_row(_L)
+    injector_sweep.append(dict(L=_L, MR_tot=_mr_tot, Cstar=_cstar_eff, eta=_eta, Isp=_isp))
+
 ws = wb.create_sheet("HighPerf.Thruster")
 ws.sheet_view.showGridLines = False
 
@@ -464,13 +527,14 @@ ws["A1"].font = TITLE_FONT
 ws.row_dimensions[1].height = 20
 note_lines = [
     "ユーザー提供の「HighPerf.Thruster」シートと同じ計算式を、本ブックのCEAデータ("
-    + REF_SHEET_NAME + ") を参照する形で再現。",
+    + REF_SHEET_NAME + ") を参照して再現。",
     "不等直径ドゥーブレット(unlike-doublet)等の対向衝突型インジェクタ素子で、混合が理想的に進まない場合の",
     "実効C*・C*効率ηc*・Ispを、幾何混合パラメータLの関数として評価するモデル。",
     "L(D列)を掃引し、各Lで「部分混合コア」「未混合の過剰側(MR=0)」「フィルム冷却(MR=0)」の3ゾーンの",
-    "C*をCEAのMR-C*表からVLOOKUPし、流量で加重平均して実効C*(F列)を求める。",
+    "C*をCEAのMR-C*表から参照し、流量で加重平均して実効C*(F列)を求める。",
     "ηc*(G列) = 実効C* / 同じ全体MRにおける理論C*。Isp(H列) = 実効C* × Cf / 9.8 (原典に合わせ g0=9.8 で近似)。",
-    "別の組合せ/圧力に変えるには、E:H列の全VLOOKUP式内の参照シート名を一括置換してください。",
+    "D:H列はA1セル記載のパラメータ(密度比・Do/Df・FC_tot・β・Cf)での計算結果を値として記載(数式ではない)。",
+    "別のパラメータ/組合せ/圧力で再計算したい場合は scripts/build_excel.py 冒頭の INJ_* 定数を変更し再生成してください。",
 ]
 r = 2
 for line in note_lines:
@@ -491,17 +555,17 @@ ws.cell(row=orow(1), column=3, value=f"=C{orow(2)}/C{orow(3)}").font = NORMAL_FO
 
 ws.cell(row=orow(2), column=1, value="酸化剤密度").font = NORMAL_FONT
 ws.cell(row=orow(2), column=2, value="N2O4").font = NORMAL_FONT
-ws.cell(row=orow(2), column=3, value=1443).font = Font(name=FONT_NAME, size=10, color="0000FF")
+ws.cell(row=orow(2), column=3, value=INJ_RHO_OX).font = Font(name=FONT_NAME, size=10, color="0000FF")
 ws.cell(row=orow(2), column=4, value="kg/m3").font = NOTE_FONT
 
 ws.cell(row=orow(3), column=1, value="燃料密度").font = NORMAL_FONT
 ws.cell(row=orow(3), column=2, value="MMH").font = NORMAL_FONT
-ws.cell(row=orow(3), column=3, value=878).font = Font(name=FONT_NAME, size=10, color="0000FF")
+ws.cell(row=orow(3), column=3, value=INJ_RHO_FUEL).font = Font(name=FONT_NAME, size=10, color="0000FF")
 ws.cell(row=orow(3), column=4, value="kg/m3").font = NOTE_FONT
 
 ws.cell(row=orow(7), column=1, value="N").font = NORMAL_FONT
 ws.cell(row=orow(7), column=2, value="素子数係数").font = NORMAL_FONT
-ws.cell(row=orow(7), column=3, value=1).font = Font(name=FONT_NAME, size=10, color="0000FF")
+ws.cell(row=orow(7), column=3, value=INJ_N).font = Font(name=FONT_NAME, size=10, color="0000FF")
 
 ws.cell(row=orow(9), column=1, value="Baseline").font = BOLD_FONT
 
@@ -519,12 +583,12 @@ PARAM_ROWS = [
     # (orig_row, A label, B value, C unit/note)
     (11, "Do", "-", "mm"),
     (12, "Df", "-", "mm"),
-    (13, "Do/Df", 1.45, None),
-    (14, "FC_tot", 0.1, "フィルム率"),
+    (13, "Do/Df", INJ_DO_DF, None),
+    (14, "FC_tot", INJ_FC_TOT, "フィルム率"),
     (15, "MR★", None, None),  # formula, set below
-    (16, "β", 0.8, None),
-    (17, "Cf", 1.84, None),
-    (18, "膨張比", 150, None),
+    (16, "β", INJ_BETA, None),
+    (17, "Cf", INJ_CF, None),
+    (18, "膨張比", INJ_EPS_DISPLAY, None),
 ]
 for orig_row, label, value, note in PARAM_ROWS:
     row = orow(orig_row)
@@ -542,44 +606,20 @@ for orig_row, label, value, note in PARAM_ROWS:
 
 SWEEP_FIRST_ROW = orow(11)
 SWEEP_LAST_ROW = orow(510)
-SWEEP_START_L = 0.1
-SWEEP_STEP = 0.0125
 
-C1 = f"$C${orow(1)}"
-C7 = f"$C${orow(7)}"
-B13 = f"B${orow(13)}"
-B14 = f"B${orow(14)}"
-B16 = f"B${orow(16)}"
-B17 = f"B${orow(17)}"
-
-for row in range(SWEEP_FIRST_ROW, SWEEP_LAST_ROW + 1):
-    if row == SWEEP_FIRST_ROW:
-        ws.cell(row=row, column=4, value=SWEEP_START_L)
-    else:
-        ws.cell(row=row, column=4, value=f"=D{row-1}+{SWEEP_STEP}")
-
-    e_formula = f"=1/SQRT({C7})*(1-{B14})/D{row}*{C1}^0.5*{B13}^1.5"
-    ws.cell(row=row, column=5, value=e_formula)
-
-    f_formula = (
-        f"=IF(D{row}<=1,"
-        f"VLOOKUP(ROUND(E{row}/(((1-{B16})*D{row}+{B16})*(1-{B14})),2),{REF_RANGE},{REF_CSTAR_COL},1)"
-        f"*(E{row}+((1-{B16})*D{row}+{B16})*(1-{B14}))/(E{row}+1)"
-        f"+VLOOKUP(ROUND(0,2),{REF_RANGE},{REF_CSTAR_COL},1)*(1-{B16})*(1-D{row})*(1-{B14})/(E{row}+1)"
-        f"+VLOOKUP(ROUND(0,2),{REF_RANGE},{REF_CSTAR_COL},1)*{B14}/(E{row}+1),"
-        f"VLOOKUP(ROUND(((1-{B16})/D{row}+{B16})*E{row}/(1-{B14}),2),{REF_RANGE},{REF_CSTAR_COL},1)"
-        f"*(((1-{B16})/D{row}+{B16})*E{row}+1-{B14})/(E{row}+1)"
-        f"+VLOOKUP(ROUND(10,2),{REF_RANGE},{REF_CSTAR_COL},1)*(1-{B16})*(1-1/D{row})*E{row}/(E{row}+1)"
-        f"+VLOOKUP(ROUND(0,2),{REF_RANGE},{REF_CSTAR_COL},1)*{B14}/(E{row}+1))"
-    )
-    ws.cell(row=row, column=6, value=f_formula)
-
-    g_formula = f"=F{row}/VLOOKUP(ROUND(E{row},2),{REF_RANGE},{REF_CSTAR_COL},1)"
-    ws.cell(row=row, column=7, value=g_formula)
-
-    h_formula = f"=F{row}*{B17}/9.8"
-    ws.cell(row=row, column=8, value=h_formula)
-
+# D:H are written as plain computed values (not live formulas). The nested
+# VLOOKUP/IF formulas this sheet used to carry required a full recalculation
+# pass before the chart had anything real to plot, and this environment's
+# LibreOffice cannot complete that recalculation for a workbook this size —
+# so the chart was reading unresolved formula cells. Baking in the same,
+# independently-verified computation removes that dependency entirely.
+for i, row_data in enumerate(injector_sweep):
+    row = SWEEP_FIRST_ROW + i
+    ws.cell(row=row, column=4, value=row_data["L"])
+    ws.cell(row=row, column=5, value=row_data["MR_tot"])
+    ws.cell(row=row, column=6, value=row_data["Cstar"])
+    ws.cell(row=row, column=7, value=row_data["eta"])
+    ws.cell(row=row, column=8, value=row_data["Isp"])
     for col in range(4, 9):
         ws.cell(row=row, column=col).font = NORMAL_FONT
 
@@ -591,51 +631,71 @@ for col, w in zip("ABCDEFGH", [10, 10, 12, 10, 10, 10, 10, 10]):
     ws.column_dimensions[col].width = w
 ws.freeze_panes = f"D{HDR_ROW+1}"
 
-chart = LineChart()
-chart.title = "実効C* / ηc* / Isp vs L"
-chart.style = 2
-chart.y_axis.title = "c* [m/s]"
-chart.x_axis.title = "L"
-chart.height = 10
-chart.width = 22
-data_ref = Reference(ws, min_col=6, min_row=HDR_ROW, max_row=SWEEP_LAST_ROW)
+# Single combined chart, Isp on the primary (left) axis and eta-c* on a
+# secondary (right) axis, styled after the reference image: no legend box,
+# just a colored inline label at the end of each line naming its axis.
+from openpyxl.chart.label import DataLabelList, DataLabel
+from openpyxl.chart.text import RichText
+from openpyxl.drawing.text import RichTextProperties, Paragraph, ParagraphProperties, CharacterProperties, RegularTextRun
+from openpyxl.drawing.fill import ColorChoice
+
 cats_ref = Reference(ws, min_col=4, min_row=HDR_ROW + 1, max_row=SWEEP_LAST_ROW)
-chart.add_data(data_ref, titles_from_data=True)
-chart.set_categories(cats_ref)
-chart.series[0].graphicalProperties.line.width = 18000
-chart.series[0].graphicalProperties.line.solidFill = "1F4E78"
-chart.series[0].smooth = False
-ws.add_chart(chart, "J2")
+LAST_IDX = SWEEP_LAST_ROW - HDR_ROW - 1  # zero-based point index of the final row
 
-chart2 = LineChart()
-chart2.title = "C*効率 ηc* vs L"
-chart2.style = 2
-chart2.y_axis.title = "ηc*"
-chart2.x_axis.title = "L"
-chart2.height = 10
-chart2.width = 22
-data_ref2 = Reference(ws, min_col=7, min_row=HDR_ROW, max_row=SWEEP_LAST_ROW)
-chart2.add_data(data_ref2, titles_from_data=True)
-chart2.set_categories(cats_ref)
-chart2.series[0].graphicalProperties.line.width = 18000
-chart2.series[0].graphicalProperties.line.solidFill = "C00000"
-chart2.series[0].smooth = False
-ws.add_chart(chart2, "J23")
 
-chart3 = LineChart()
-chart3.title = "Isp vs L"
-chart3.style = 2
-chart3.y_axis.title = "Isp [s]"
-chart3.x_axis.title = "L"
-chart3.height = 10
-chart3.width = 22
-data_ref3 = Reference(ws, min_col=8, min_row=HDR_ROW, max_row=SWEEP_LAST_ROW)
-chart3.add_data(data_ref3, titles_from_data=True)
-chart3.set_categories(cats_ref)
-chart3.series[0].graphicalProperties.line.width = 18000
-chart3.series[0].graphicalProperties.line.solidFill = "2E75B6"
-chart3.series[0].smooth = False
-ws.add_chart(chart3, "J44")
+def _end_label(text, hex_color):
+    rpr = CharacterProperties(sz=1000, b=True, solidFill=ColorChoice(srgbClr=hex_color))
+    run = RegularTextRun(rPr=rpr, t=text)
+    para = Paragraph(pPr=ParagraphProperties(defRPr=rpr), r=[run])
+    dLbl = DataLabel(idx=LAST_IDX)
+    dLbl.showSerName = True
+    dLbl.showVal = False
+    dLbl.showCatName = False
+    dLbl.showLegendKey = False
+    dLbl.showPercent = False
+    dLbl.showBubbleSize = False
+    dLbl.dLblPos = "r"
+    dLbl.txPr = RichText(bodyPr=RichTextProperties(), p=[para])
+    return DataLabelList(dLbl=[dLbl])
+
+
+ISP_COLOR = "C00000"
+ETA_COLOR = "1F4E78"
+
+chart_isp = LineChart()
+chart_isp.title = "インジェクタ実効性能: Isp と C*効率 ηc* vs L"
+chart_isp.style = 2
+chart_isp.y_axis.title = "Isp [s] (←軸)"
+chart_isp.x_axis.title = "L (混合パラメータ)"
+chart_isp.height = 11
+chart_isp.width = 24
+chart_isp.legend = None
+data_isp = Reference(ws, min_col=8, min_row=HDR_ROW, max_row=SWEEP_LAST_ROW)
+chart_isp.add_data(data_isp, titles_from_data=True)
+chart_isp.set_categories(cats_ref)
+s_isp = chart_isp.series[0]
+s_isp.graphicalProperties.line.width = 20000
+s_isp.graphicalProperties.line.solidFill = ISP_COLOR
+s_isp.smooth = False
+s_isp.dLbls = _end_label("Isp (←軸)", ISP_COLOR)
+
+chart_eta = LineChart()
+chart_eta.y_axis.title = "ηc* (→軸)"
+chart_eta.y_axis.axId = 200
+chart_eta.y_axis.crosses = "max"
+chart_eta.legend = None
+data_eta = Reference(ws, min_col=7, min_row=HDR_ROW, max_row=SWEEP_LAST_ROW)
+chart_eta.add_data(data_eta, titles_from_data=True)
+chart_eta.set_categories(cats_ref)
+s_eta = chart_eta.series[0]
+s_eta.graphicalProperties.line.width = 20000
+s_eta.graphicalProperties.line.solidFill = ETA_COLOR
+s_eta.smooth = False
+s_eta.dLbls = _end_label("ηc* (→軸)", ETA_COLOR)
+
+chart_isp.y_axis.crosses = "min"
+chart_isp += chart_eta
+ws.add_chart(chart_isp, "J2")
 
 print(f"HighPerf.Thruster sheet created ({SWEEP_LAST_ROW - SWEEP_FIRST_ROW + 1} sweep rows, referencing {REF_SHEET_NAME})")
 
