@@ -312,11 +312,42 @@ for combo in COMBOS:
         ws.column_dimensions[col].width = w
     ws.freeze_panes = f"A{header_row+1}"
 
-    last_row = header_row + len(rows)
-    chart_anchor_col = 8  # column H
+    # --- decimated table (every 10th row, MR step 0.1) used only as chart source,
+    #     so charts stay light/responsive while the full 0.01-step table above
+    #     keeps the requested resolution intact.
+    DECI_STEP = 10
+    deci_header_col = 8  # column H
+    for j, h in enumerate(DATA_HEADERS):
+        c = ws.cell(row=header_row, column=deci_header_col + j, value=h)
+        c.font = HEADER_FONT
+        c.fill = HEADER_FILL
+        c.alignment = Alignment(horizontal="center")
+    ws.cell(row=header_row - 1, column=deci_header_col,
+            value="グラフ用間引きデータ (MR 0.1刻み・チャート描画専用、上表と同一ソース)").font = NOTE_FONT
+
+    deci_rows = rows[::DECI_STEP]
+    for i, row in enumerate(deci_rows):
+        rr = header_row + 1 + i
+        ws.cell(row=rr, column=deci_header_col, value=row["MR"])
+        if row["Tc"] is None:
+            for col in range(deci_header_col + 1, deci_header_col + 6):
+                ws.cell(row=rr, column=col, value="N/A")
+        else:
+            ws.cell(row=rr, column=deci_header_col + 1, value=row["Tc"])
+            ws.cell(row=rr, column=deci_header_col + 2, value=row["MW"])
+            ws.cell(row=rr, column=deci_header_col + 3, value=row["gamma"])
+            ws.cell(row=rr, column=deci_header_col + 4, value=row["Cstar"])
+            ws.cell(row=rr, column=deci_header_col + 5, value=row["Isp"])
+        for col in range(deci_header_col, deci_header_col + 6):
+            ws.cell(row=rr, column=col).font = NORMAL_FONT
+    for col, w in zip("HIJKLM", [10, 10, 12, 10, 12, 12]):
+        ws.column_dimensions[col].width = w
+    deci_last_row = header_row + len(deci_rows)
+
+    chart_anchor_col = 15  # column O
     chart_row = 4
     for idx, mkey in enumerate(METRIC_KEYS):
-        col_idx = {"Tc": 2, "MW": 3, "gamma": 4, "Cstar": 5, "Isp": 6}[mkey]
+        col_idx = deci_header_col + {"Tc": 1, "MW": 2, "gamma": 3, "Cstar": 4, "Isp": 5}[mkey]
         chart = LineChart()
         chart.title = METRIC_TITLES[mkey] + " vs MR"
         chart.style = 2
@@ -324,8 +355,8 @@ for combo in COMBOS:
         chart.x_axis.title = "MR (O/F)"
         chart.height = 8
         chart.width = 16
-        data_ref = Reference(ws, min_col=col_idx, min_row=header_row, max_row=last_row)
-        cats_ref = Reference(ws, min_col=1, min_row=header_row + 1, max_row=last_row)
+        data_ref = Reference(ws, min_col=col_idx, min_row=header_row, max_row=deci_last_row)
+        cats_ref = Reference(ws, min_col=deci_header_col, min_row=header_row + 1, max_row=deci_last_row)
         chart.add_data(data_ref, titles_from_data=True)
         chart.set_categories(cats_ref)
         s = chart.series[0]
@@ -337,7 +368,7 @@ for combo in COMBOS:
         ws.add_chart(chart, anchor_cell)
         chart_row += 17
 
-    print(f"{sheet_name} sheet created ({len(rows)} rows, 5 charts)")
+    print(f"{sheet_name} sheet created ({len(rows)} rows, {len(deci_rows)}-pt charts x5)")
 
 # ----------------------------------------------------------------------------
 # Sheet 10: 比較グラフ (overlay all 6 combos per metric)
@@ -350,9 +381,12 @@ ws["A2"] = "各グラフは6組合せを重ねて表示。横軸 MR=0.00〜10.00
 ws["A2"].font = SUBTITLE_FONT
 ws.column_dimensions["A"].width = 14
 
-col_idx_map = {"Tc": 2, "MW": 3, "gamma": 4, "Cstar": 5, "Isp": 6}
+DECI_STEP = 10
+deci_header_col = 8  # column H on each combo sheet (decimated chart-source table)
+col_idx_map = {"Tc": deci_header_col + 1, "MW": deci_header_col + 2, "gamma": deci_header_col + 3,
+               "Cstar": deci_header_col + 4, "Isp": deci_header_col + 5}
 header_row_data = 4  # header row on each combo sheet
-last_row_data = header_row_data + len(DATA[COMBOS[0]])
+last_row_data = header_row_data + len(DATA[COMBOS[0]][::DECI_STEP])
 
 chart_row = 4
 for mkey in METRIC_KEYS:
@@ -364,7 +398,7 @@ for mkey in METRIC_KEYS:
     chart.height = 10
     chart.width = 22
 
-    cats_ref = Reference(wb[COMBOS[0]], min_col=1, min_row=header_row_data + 1, max_row=last_row_data)
+    cats_ref = Reference(wb[COMBOS[0]], min_col=deci_header_col, min_row=header_row_data + 1, max_row=last_row_data)
     for combo in COMBOS:
         cws = wb[combo]
         col_idx = col_idx_map[mkey]
