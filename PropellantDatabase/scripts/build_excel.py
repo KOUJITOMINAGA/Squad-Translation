@@ -243,7 +243,7 @@ ws["A1"].font = TITLE_FONT
 cond = [
     ("計算エンジン", "RocketCEA (Python) — NASA-Glenn Chemical Equilibrium with Applications (CEA) と同一の熱化学データベース(thermo.inp)・平衡計算アルゴリズムを用いたラッパー実装。"),
     ("燃焼室圧力 Pc", f"{pc_list_str} の2条件で計算(各シートに明記)。衛星用アポジエンジン/RCS級スラスタで代表的な圧力帯。"),
-    ("混合比 MR (O/F, 質量比)", "0.00 〜 10.00、刻み幅 0.01 (1001点)。MR=0.00は酸化剤流量ゼロ(燃焼が成立しないため計算対象外・空欄)。"),
+    ("混合比 MR (O/F, 質量比)", "0.00 〜 10.00、刻み幅 0.01 (1001点)。MR=0.00は酸化剤流量ゼロ(燃料単体の断熱分解平衡)として計算。N2H4/N2O4の組合せのみMR=0.00で計算が収束しないためN/A。"),
     ("燃焼平衡モデル", "Shifting (Chemical) Equilibrium。燃焼室内および膨張過程で組成が平衡を保つと仮定した理論値(凍結流ではない)。"),
     ("膨張比 ε (面積比 Ae/At)", f"{EPS:.0f} (仮定値)。真空中での最適膨張ノズルを想定。実機のノズル形状により比推力は変化するため、実設計値とは異なる点に留意。"),
     ("比推力 Isp の定義", "真空比推力 Isp_vac [s]。標準重力加速度 g0 = 9.80665 m/s^2 で換算。"),
@@ -300,7 +300,7 @@ for pc in PC_LIST:
         ws.sheet_view.showGridLines = False
         ws["A1"] = f"{COMBO_LABELS[combo]}  (Pc={pc:.2f} MPa, ε={EPS:.0f})"
         ws["A1"].font = TITLE_FONT
-        ws["A2"] = "MR (酸化剤/燃料 質量比) = 0.00〜10.00, 刻み0.01。MR=0.00は燃焼不成立のため空欄。"
+        ws["A2"] = "MR (酸化剤/燃料 質量比) = 0.00〜10.00, 刻み0.01。MR=0.00は燃料単体の断熱分解平衡(このソルバーで収束しない組合せはN/A)。"
         ws["A2"].font = SUBTITLE_FONT
 
         header_row = 4
@@ -437,6 +437,207 @@ for pc in PC_LIST:
         chart_row += 21
 
     print(f"{cmp_sheet_name} sheet created")
+
+# ----------------------------------------------------------------------------
+# HighPerf.Thruster: unlike-doublet injector stream-separation / mixing
+# efficiency model (Rupe-style), reproduced from a user-supplied reference
+# workbook of the same name. The reference sheet swept a geometric mixing
+# parameter L and, for each L, blended the C* of three notional flow zones
+# (a partially-mixed core at a locally shifted MR, an unmixed excess-reactant
+# zone at MR=0, and a film-cooling zone at MR=0) looked up from a CEA
+# MR-vs-C* table, to estimate the *actual* (mixing-limited) C*, C* efficiency
+# ηc*, and Isp of an injector element as a function of L. This block
+# reproduces that exact formula structure, pointed at this workbook's own
+# CEA data instead of the reference file's external MMH/N2O4 table.
+# ----------------------------------------------------------------------------
+REF_COMBO = "MMH-N2O4"
+REF_PC_TAG = "1.00MPa"
+REF_SHEET_NAME = f"{REF_COMBO}-{REF_PC_TAG}"
+REF_RANGE = f"'{REF_SHEET_NAME}'!$A$5:$F$1005"
+REF_CSTAR_COL = 5  # column E (C*) within REF_RANGE, 1-indexed from A
+
+ws = wb.create_sheet("HighPerf.Thruster")
+ws.sheet_view.showGridLines = False
+
+ws["A1"] = "インジェクタ 混合効率モデル (Rupe型ストリーム分離モデル)"
+ws["A1"].font = TITLE_FONT
+ws.row_dimensions[1].height = 20
+note_lines = [
+    "ユーザー提供の「HighPerf.Thruster」シートと同じ計算式を、本ブックのCEAデータ("
+    + REF_SHEET_NAME + ") を参照する形で再現。",
+    "不等直径ドゥーブレット(unlike-doublet)等の対向衝突型インジェクタ素子で、混合が理想的に進まない場合の",
+    "実効C*・C*効率ηc*・Ispを、幾何混合パラメータLの関数として評価するモデル。",
+    "L(D列)を掃引し、各Lで「部分混合コア」「未混合の過剰側(MR=0)」「フィルム冷却(MR=0)」の3ゾーンの",
+    "C*をCEAのMR-C*表からVLOOKUPし、流量で加重平均して実効C*(F列)を求める。",
+    "ηc*(G列) = 実効C* / 同じ全体MRにおける理論C*。Isp(H列) = 実効C* × Cf / 9.8 (原典に合わせ g0=9.8 で近似)。",
+    "別の組合せ/圧力に変えるには、E:H列の全VLOOKUP式内の参照シート名を一括置換してください。",
+]
+r = 2
+for line in note_lines:
+    ws.cell(row=r, column=1, value=line).font = NOTE_FONT
+    r += 1
+
+# Everything below mirrors the reference file's own row layout 1:1, just
+# shifted down by ROW_OFFSET rows to make room for the title/notes above.
+ROW_OFFSET = 8
+
+def orow(n):
+    return n + ROW_OFFSET
+
+# --- Baseline propellant density block, feeding density ratio C{orow(1)} ---
+ws.cell(row=orow(1), column=1, value="密度比").font = BOLD_FONT
+ws.cell(row=orow(1), column=2, value="ρo/ρf").font = NORMAL_FONT
+ws.cell(row=orow(1), column=3, value=f"=C{orow(2)}/C{orow(3)}").font = NORMAL_FONT
+
+ws.cell(row=orow(2), column=1, value="酸化剤密度").font = NORMAL_FONT
+ws.cell(row=orow(2), column=2, value="N2O4").font = NORMAL_FONT
+ws.cell(row=orow(2), column=3, value=1443).font = Font(name=FONT_NAME, size=10, color="0000FF")
+ws.cell(row=orow(2), column=4, value="kg/m3").font = NOTE_FONT
+
+ws.cell(row=orow(3), column=1, value="燃料密度").font = NORMAL_FONT
+ws.cell(row=orow(3), column=2, value="MMH").font = NORMAL_FONT
+ws.cell(row=orow(3), column=3, value=878).font = Font(name=FONT_NAME, size=10, color="0000FF")
+ws.cell(row=orow(3), column=4, value="kg/m3").font = NOTE_FONT
+
+ws.cell(row=orow(7), column=1, value="N").font = NORMAL_FONT
+ws.cell(row=orow(7), column=2, value="素子数係数").font = NORMAL_FONT
+ws.cell(row=orow(7), column=3, value=1).font = Font(name=FONT_NAME, size=10, color="0000FF")
+
+ws.cell(row=orow(9), column=1, value="Baseline").font = BOLD_FONT
+
+HDR_ROW = orow(10)
+ws.cell(row=HDR_ROW, column=1, value="Injector A").font = BOLD_FONT
+ws.cell(row=HDR_ROW, column=2, value=f"Pc={REF_PC_TAG}").font = NOTE_FONT
+for col, label in zip("DEFGH", ["L", "MR_tot", "c*", "ηc*", "Isp"]):
+    c = ws[f"{col}{HDR_ROW}"]
+    c.value = label
+    c.font = HEADER_FONT
+    c.fill = HEADER_FILL
+    c.alignment = Alignment(horizontal="center")
+
+PARAM_ROWS = [
+    # (orig_row, A label, B value, C unit/note)
+    (11, "Do", "-", "mm"),
+    (12, "Df", "-", "mm"),
+    (13, "Do/Df", 1.45, None),
+    (14, "FC_tot", 0.1, "フィルム率"),
+    (15, "MR★", None, None),  # formula, set below
+    (16, "β", 0.8, None),
+    (17, "Cf", 1.84, None),
+    (18, "膨張比", 150, None),
+]
+for orig_row, label, value, note in PARAM_ROWS:
+    row = orow(orig_row)
+    ws.cell(row=row, column=1, value=label).font = NORMAL_FONT
+    if orig_row == 15:
+        c = ws.cell(row=row, column=2, value=f"=(1-B{orow(14)})/$C${orow(7)}^0.5*$C${orow(1)}^0.5*B{orow(13)}^1.5")
+        c.font = NORMAL_FONT
+    elif value == "-":
+        ws.cell(row=row, column=2, value=value).font = NORMAL_FONT
+    else:
+        c = ws.cell(row=row, column=2, value=value)
+        c.font = Font(name=FONT_NAME, size=10, color="0000FF")
+    if note:
+        ws.cell(row=row, column=3, value=note).font = NOTE_FONT
+
+SWEEP_FIRST_ROW = orow(11)
+SWEEP_LAST_ROW = orow(510)
+SWEEP_START_L = 0.1
+SWEEP_STEP = 0.0125
+
+C1 = f"$C${orow(1)}"
+C7 = f"$C${orow(7)}"
+B13 = f"B${orow(13)}"
+B14 = f"B${orow(14)}"
+B16 = f"B${orow(16)}"
+B17 = f"B${orow(17)}"
+
+for row in range(SWEEP_FIRST_ROW, SWEEP_LAST_ROW + 1):
+    if row == SWEEP_FIRST_ROW:
+        ws.cell(row=row, column=4, value=SWEEP_START_L)
+    else:
+        ws.cell(row=row, column=4, value=f"=D{row-1}+{SWEEP_STEP}")
+
+    e_formula = f"=1/SQRT({C7})*(1-{B14})/D{row}*{C1}^0.5*{B13}^1.5"
+    ws.cell(row=row, column=5, value=e_formula)
+
+    f_formula = (
+        f"=IF(D{row}<=1,"
+        f"VLOOKUP(ROUND(E{row}/(((1-{B16})*D{row}+{B16})*(1-{B14})),2),{REF_RANGE},{REF_CSTAR_COL},1)"
+        f"*(E{row}+((1-{B16})*D{row}+{B16})*(1-{B14}))/(E{row}+1)"
+        f"+VLOOKUP(ROUND(0,2),{REF_RANGE},{REF_CSTAR_COL},1)*(1-{B16})*(1-D{row})*(1-{B14})/(E{row}+1)"
+        f"+VLOOKUP(ROUND(0,2),{REF_RANGE},{REF_CSTAR_COL},1)*{B14}/(E{row}+1),"
+        f"VLOOKUP(ROUND(((1-{B16})/D{row}+{B16})*E{row}/(1-{B14}),2),{REF_RANGE},{REF_CSTAR_COL},1)"
+        f"*(((1-{B16})/D{row}+{B16})*E{row}+1-{B14})/(E{row}+1)"
+        f"+VLOOKUP(ROUND(10,2),{REF_RANGE},{REF_CSTAR_COL},1)*(1-{B16})*(1-1/D{row})*E{row}/(E{row}+1)"
+        f"+VLOOKUP(ROUND(0,2),{REF_RANGE},{REF_CSTAR_COL},1)*{B14}/(E{row}+1))"
+    )
+    ws.cell(row=row, column=6, value=f_formula)
+
+    g_formula = f"=F{row}/VLOOKUP(ROUND(E{row},2),{REF_RANGE},{REF_CSTAR_COL},1)"
+    ws.cell(row=row, column=7, value=g_formula)
+
+    h_formula = f"=F{row}*{B17}/9.8"
+    ws.cell(row=row, column=8, value=h_formula)
+
+    for col in range(4, 9):
+        ws.cell(row=row, column=col).font = NORMAL_FONT
+
+for col, fmt in zip("DEFGH", ["0.0000", "0.0000", "0.0", "0.0000", "0.0"]):
+    for row in range(SWEEP_FIRST_ROW, SWEEP_LAST_ROW + 1):
+        ws[f"{col}{row}"].number_format = fmt
+
+for col, w in zip("ABCDEFGH", [10, 10, 12, 10, 10, 10, 10, 10]):
+    ws.column_dimensions[col].width = w
+ws.freeze_panes = f"D{HDR_ROW+1}"
+
+chart = LineChart()
+chart.title = "実効C* / ηc* / Isp vs L"
+chart.style = 2
+chart.y_axis.title = "c* [m/s]"
+chart.x_axis.title = "L"
+chart.height = 10
+chart.width = 22
+data_ref = Reference(ws, min_col=6, min_row=HDR_ROW, max_row=SWEEP_LAST_ROW)
+cats_ref = Reference(ws, min_col=4, min_row=HDR_ROW + 1, max_row=SWEEP_LAST_ROW)
+chart.add_data(data_ref, titles_from_data=True)
+chart.set_categories(cats_ref)
+chart.series[0].graphicalProperties.line.width = 18000
+chart.series[0].graphicalProperties.line.solidFill = "1F4E78"
+chart.series[0].smooth = False
+ws.add_chart(chart, "J2")
+
+chart2 = LineChart()
+chart2.title = "C*効率 ηc* vs L"
+chart2.style = 2
+chart2.y_axis.title = "ηc*"
+chart2.x_axis.title = "L"
+chart2.height = 10
+chart2.width = 22
+data_ref2 = Reference(ws, min_col=7, min_row=HDR_ROW, max_row=SWEEP_LAST_ROW)
+chart2.add_data(data_ref2, titles_from_data=True)
+chart2.set_categories(cats_ref)
+chart2.series[0].graphicalProperties.line.width = 18000
+chart2.series[0].graphicalProperties.line.solidFill = "C00000"
+chart2.series[0].smooth = False
+ws.add_chart(chart2, "J23")
+
+chart3 = LineChart()
+chart3.title = "Isp vs L"
+chart3.style = 2
+chart3.y_axis.title = "Isp [s]"
+chart3.x_axis.title = "L"
+chart3.height = 10
+chart3.width = 22
+data_ref3 = Reference(ws, min_col=8, min_row=HDR_ROW, max_row=SWEEP_LAST_ROW)
+chart3.add_data(data_ref3, titles_from_data=True)
+chart3.set_categories(cats_ref)
+chart3.series[0].graphicalProperties.line.width = 18000
+chart3.series[0].graphicalProperties.line.solidFill = "2E75B6"
+chart3.series[0].smooth = False
+ws.add_chart(chart3, "J44")
+
+print(f"HighPerf.Thruster sheet created ({SWEEP_LAST_ROW - SWEEP_FIRST_ROW + 1} sweep rows, referencing {REF_SHEET_NAME})")
 
 out_path = os.path.join(HERE, "..", "推進薬データベース.xlsx")
 wb.save(out_path)
