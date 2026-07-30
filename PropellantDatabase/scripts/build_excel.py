@@ -5,8 +5,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.chart import LineChart, Reference
-from openpyxl.worksheet.dimensions import ColumnDimension
-from openpyxl.comments import Comment
+from openpyxl.chart.series import SeriesLabel
 
 FONT_NAME = "Arial"
 HEADER_FILL = PatternFill("solid", fgColor="1F4E78")
@@ -25,10 +24,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(HERE, "cea_results.json")) as f:
     CEA = json.load(f)
 
-PC_MPA = CEA["Pc_MPa"]
+PC_LIST = CEA["pc_list_mpa"]
 EPS = CEA["eps"]
 COMBOS = CEA["combos"]
-DATA = CEA["data"]
+DATA_BY_PC = CEA["data_by_pc"]
 
 COMBO_LABELS = {
     "N2H4-N2O4": "ヒドラジン / 四酸化二窒素",
@@ -38,6 +37,33 @@ COMBO_LABELS = {
     "MMH-H2O2": "MMH / 過酸化水素(100%)",
     "UDMH-H2O2": "UDMH / 過酸化水素(100%)",
 }
+COMBO_COLORS = {
+    "N2H4-N2O4": "C00000",
+    "MMH-N2O4": "ED7D31",
+    "UDMH-N2O4": "FFC000",
+    "N2H4-H2O2": "2E75B6",
+    "MMH-H2O2": "70AD47",
+    "UDMH-H2O2": "7030A0",
+}
+DATA_HEADERS = ["MR (O/F)", "Tc [K]", "M [g/mol]", "γ", "C* [m/s]", "Isp_vac [s]"]
+METRIC_KEYS = ["Tc", "MW", "gamma", "Cstar", "Isp"]
+METRIC_TITLES = {
+    "Tc": "燃焼室温度 Tc [K]",
+    "MW": "排気ガス分子量 M [g/mol]",
+    "gamma": "比熱比 γ",
+    "Cstar": "特性速度 C* [m/s]",
+    "Isp": "真空比推力 Isp_vac [s]",
+}
+
+
+def pc_key(pc):
+    return f"{pc:.2f}"
+
+
+def pc_tag(pc):
+    # short tag safe for Excel sheet names, e.g. "0.75MPa" / "1.00MPa"
+    return f"{pc:.2f}MPa"
+
 
 wb = Workbook()
 wb.remove(wb.active)
@@ -69,9 +95,10 @@ for k, v in rows:
 r += 1
 ws.cell(row=r, column=2, value="計算条件").font = BOLD_FONT
 r += 1
+pc_list_str = " / ".join(f"{p:.2f} MPa" for p in PC_LIST)
 cond_rows = [
     ("計算ツール", "NASA CEA (Chemical Equilibrium with Applications) 相当 — RocketCEA (Python) 経由"),
-    ("燃焼室圧力 Pc", f"{PC_MPA:.2f} MPa"),
+    ("燃焼室圧力 Pc", f"{pc_list_str} (両条件で計算)"),
     ("混合比 MR (O/F, 質量比)", "0.00 〜 10.00 (刻み幅 0.01、1001点)"),
     ("平衡モデル", "化学平衡 (Shifting Equilibrium)"),
     ("膨張比 ε (Isp計算用)", f"{EPS:.0f} (真空中最適膨張を仮定)"),
@@ -88,8 +115,8 @@ r += 1
 sheet_list = [
     ("推進薬物性", "5推進薬(燃料3種+酸化剤2種)の基本物性・危険性・用途一覧"),
     ("計算条件", "NASA CEA計算の前提条件・注意事項の詳細"),
-    (f"{list(COMBO_LABELS.values())[0]} 等 6シート", "各組合せの MR-Tc-M-γ-C*-Isp データ表とグラフ"),
-    ("比較グラフ", "6組合せを重ねた Tc, M, γ, C*, Isp の比較グラフ"),
+    ("[組合せ]-[Pc]MPa 形式の全シート", "各組合せ×各圧力条件の MR-Tc-M-γ-C*-Isp データ表とグラフ"),
+    ("比較グラフ(Pc毎)", "各圧力条件について6組合せを重ねた Tc, M, γ, C*, Isp の比較グラフ"),
 ]
 for k, v in sheet_list:
     ws.cell(row=r, column=2, value=k).font = NORMAL_FONT
@@ -215,7 +242,7 @@ ws["A1"].font = TITLE_FONT
 
 cond = [
     ("計算エンジン", "RocketCEA (Python) — NASA-Glenn Chemical Equilibrium with Applications (CEA) と同一の熱化学データベース(thermo.inp)・平衡計算アルゴリズムを用いたラッパー実装。"),
-    ("燃焼室圧力 Pc", f"{PC_MPA:.2f} MPa (一定)。衛星用アポジエンジン/RCS級スラスタで代表的な圧力。"),
+    ("燃焼室圧力 Pc", f"{pc_list_str} の2条件で計算(各シートに明記)。衛星用アポジエンジン/RCS級スラスタで代表的な圧力帯。"),
     ("混合比 MR (O/F, 質量比)", "0.00 〜 10.00、刻み幅 0.01 (1001点)。MR=0.00は酸化剤流量ゼロ(燃焼が成立しないため計算対象外・空欄)。"),
     ("燃焼平衡モデル", "Shifting (Chemical) Equilibrium。燃焼室内および膨張過程で組成が平衡を保つと仮定した理論値(凍結流ではない)。"),
     ("膨張比 ε (面積比 Ae/At)", f"{EPS:.0f} (仮定値)。真空中での最適膨張ノズルを想定。実機のノズル形状により比推力は変化するため、実設計値とは異なる点に留意。"),
@@ -246,181 +273,170 @@ for combo in COMBOS:
     ws.cell(row=r, column=2, value=COMBO_LABELS[combo]).font = NORMAL_FONT
     r += 1
 
+r += 1
+ws.cell(row=r, column=1, value="燃焼室圧力条件").font = BOLD_FONT
+r += 1
+for pc in PC_LIST:
+    ws.cell(row=r, column=1, value=pc_tag(pc)).font = NORMAL_FONT
+    ws.cell(row=r, column=2, value=f"データシート名の末尾「-{pc_tag(pc)}」、比較グラフシート「比較グラフ({pc_tag(pc)})」に対応").font = NORMAL_FONT
+    r += 1
+
 print("計算条件 sheet created")
 
 # ----------------------------------------------------------------------------
-# Sheets 4-9: per-combination data + charts
+# Per Pc: per-combination data + charts, then a comparison sheet
 # ----------------------------------------------------------------------------
-DATA_HEADERS = ["MR (O/F)", "Tc [K]", "M [g/mol]", "γ", "C* [m/s]", "Isp_vac [s]"]
-METRIC_KEYS = ["Tc", "MW", "gamma", "Cstar", "Isp"]
-METRIC_TITLES = {
-    "Tc": "燃焼室温度 Tc [K]",
-    "MW": "排気ガス分子量 M [g/mol]",
-    "gamma": "比熱比 γ",
-    "Cstar": "特性速度 C* [m/s]",
-    "Isp": "真空比推力 Isp_vac [s]",
-}
-COMBO_COLORS = {
-    "N2H4-N2O4": "C00000",
-    "MMH-N2O4": "ED7D31",
-    "UDMH-N2O4": "FFC000",
-    "N2H4-H2O2": "2E75B6",
-    "MMH-H2O2": "70AD47",
-    "UDMH-H2O2": "7030A0",
-}
+DECI_STEP = 10
+deci_header_col = 8  # column H
 
-data_sheet_names = {}
-for combo in COMBOS:
-    sheet_name = combo  # e.g. "N2H4-N2O4", <=31 chars, safe
-    data_sheet_names[combo] = sheet_name
-    ws = wb.create_sheet(sheet_name)
+for pc in PC_LIST:
+    pk = pc_key(pc)
+    pt = pc_tag(pc)
+    DATA = DATA_BY_PC[pk]
+
+    for combo in COMBOS:
+        sheet_name = f"{combo}-{pt}"  # e.g. "N2H4-N2O4-0.75MPa" (<=31 chars)
+        ws = wb.create_sheet(sheet_name)
+        ws.sheet_view.showGridLines = False
+        ws["A1"] = f"{COMBO_LABELS[combo]}  (Pc={pc:.2f} MPa, ε={EPS:.0f})"
+        ws["A1"].font = TITLE_FONT
+        ws["A2"] = "MR (酸化剤/燃料 質量比) = 0.00〜10.00, 刻み0.01。MR=0.00は燃焼不成立のため空欄。"
+        ws["A2"].font = SUBTITLE_FONT
+
+        header_row = 4
+        for j, h in enumerate(DATA_HEADERS):
+            c = ws.cell(row=header_row, column=j + 1, value=h)
+            c.font = HEADER_FONT
+            c.fill = HEADER_FILL
+            c.alignment = Alignment(horizontal="center")
+
+        rows = DATA[combo]
+        for i, row in enumerate(rows):
+            rr = header_row + 1 + i
+            ws.cell(row=rr, column=1, value=row["MR"])
+            if row["Tc"] is None:
+                for col in range(2, 7):
+                    c = ws.cell(row=rr, column=col, value="N/A")
+                    c.alignment = Alignment(horizontal="center")
+            else:
+                ws.cell(row=rr, column=2, value=row["Tc"])
+                ws.cell(row=rr, column=3, value=row["MW"])
+                ws.cell(row=rr, column=4, value=row["gamma"])
+                ws.cell(row=rr, column=5, value=row["Cstar"])
+                ws.cell(row=rr, column=6, value=row["Isp"])
+            for col in range(1, 7):
+                ws.cell(row=rr, column=col).font = NORMAL_FONT
+        for col_letter, fmt in zip("BCDEF", ["0.0", "0.00", "0.000", "0.0", "0.0"]):
+            for i in range(len(rows)):
+                ws[f"{col_letter}{header_row+1+i}"].number_format = fmt
+
+        for col, w in zip("ABCDEF", [10, 10, 12, 10, 12, 12]):
+            ws.column_dimensions[col].width = w
+        ws.freeze_panes = f"A{header_row+1}"
+
+        # decimated table (every 10th row, MR step 0.1) used only as chart source,
+        # so charts stay light/responsive while the full 0.01-step table above
+        # keeps the requested resolution intact.
+        for j, h in enumerate(DATA_HEADERS):
+            c = ws.cell(row=header_row, column=deci_header_col + j, value=h)
+            c.font = HEADER_FONT
+            c.fill = HEADER_FILL
+            c.alignment = Alignment(horizontal="center")
+        ws.cell(row=header_row - 1, column=deci_header_col,
+                value="グラフ用間引きデータ (MR 0.1刻み・チャート描画専用、上表と同一ソース)").font = NOTE_FONT
+
+        deci_rows = rows[::DECI_STEP]
+        for i, row in enumerate(deci_rows):
+            rr = header_row + 1 + i
+            ws.cell(row=rr, column=deci_header_col, value=row["MR"])
+            if row["Tc"] is None:
+                for col in range(deci_header_col + 1, deci_header_col + 6):
+                    ws.cell(row=rr, column=col, value="N/A")
+            else:
+                ws.cell(row=rr, column=deci_header_col + 1, value=row["Tc"])
+                ws.cell(row=rr, column=deci_header_col + 2, value=row["MW"])
+                ws.cell(row=rr, column=deci_header_col + 3, value=row["gamma"])
+                ws.cell(row=rr, column=deci_header_col + 4, value=row["Cstar"])
+                ws.cell(row=rr, column=deci_header_col + 5, value=row["Isp"])
+            for col in range(deci_header_col, deci_header_col + 6):
+                ws.cell(row=rr, column=col).font = NORMAL_FONT
+        for col, w in zip("HIJKLM", [10, 10, 12, 10, 12, 12]):
+            ws.column_dimensions[col].width = w
+        deci_last_row = header_row + len(deci_rows)
+
+        chart_anchor_col = 15  # column O
+        chart_row = 4
+        for mkey in METRIC_KEYS:
+            col_idx = deci_header_col + {"Tc": 1, "MW": 2, "gamma": 3, "Cstar": 4, "Isp": 5}[mkey]
+            chart = LineChart()
+            chart.title = METRIC_TITLES[mkey] + " vs MR"
+            chart.style = 2
+            chart.y_axis.title = METRIC_TITLES[mkey]
+            chart.x_axis.title = "MR (O/F)"
+            chart.height = 8
+            chart.width = 16
+            data_ref = Reference(ws, min_col=col_idx, min_row=header_row, max_row=deci_last_row)
+            cats_ref = Reference(ws, min_col=deci_header_col, min_row=header_row + 1, max_row=deci_last_row)
+            chart.add_data(data_ref, titles_from_data=True)
+            chart.set_categories(cats_ref)
+            s = chart.series[0]
+            s.graphicalProperties.line.width = 18000
+            s.graphicalProperties.line.solidFill = COMBO_COLORS[combo]
+            s.smooth = False
+            chart.legend = None
+            anchor_cell = f"{get_column_letter(chart_anchor_col)}{chart_row}"
+            ws.add_chart(chart, anchor_cell)
+            chart_row += 17
+
+        print(f"{sheet_name} sheet created ({len(rows)} rows, {len(deci_rows)}-pt charts x5)")
+
+    # ------------------------------------------------------------------------
+    # 比較グラフ(Pc毎)
+    # ------------------------------------------------------------------------
+    cmp_sheet_name = f"比較グラフ({pt})"
+    ws = wb.create_sheet(cmp_sheet_name)
     ws.sheet_view.showGridLines = False
-    ws["A1"] = f"{COMBO_LABELS[combo]}  (Pc={PC_MPA:.2f} MPa, ε={EPS:.0f})"
+    ws["A1"] = f"組合せ比較グラフ (Pc = {pc:.2f} MPa, ε = {EPS:.0f})"
     ws["A1"].font = TITLE_FONT
-    ws["A2"] = "MR (酸化剤/燃料 質量比) = 0.00〜10.00, 刻み0.01。MR=0.00は燃焼不成立のため空欄。"
+    ws["A2"] = "各グラフは6組合せを重ねて表示。横軸 MR=0.00〜10.00。凡例の各系列は右側の個別データシートを参照。"
     ws["A2"].font = SUBTITLE_FONT
+    ws.column_dimensions["A"].width = 14
 
-    header_row = 4
-    for j, h in enumerate(DATA_HEADERS):
-        c = ws.cell(row=header_row, column=j + 1, value=h)
-        c.font = HEADER_FONT
-        c.fill = HEADER_FILL
-        c.alignment = Alignment(horizontal="center")
+    col_idx_map = {"Tc": deci_header_col + 1, "MW": deci_header_col + 2, "gamma": deci_header_col + 3,
+                   "Cstar": deci_header_col + 4, "Isp": deci_header_col + 5}
+    header_row_data = 4
+    last_row_data = header_row_data + len(DATA[COMBOS[0]][::DECI_STEP])
 
-    rows = DATA[combo]
-    for i, row in enumerate(rows):
-        rr = header_row + 1 + i
-        ws.cell(row=rr, column=1, value=row["MR"])
-        if row["Tc"] is None:
-            for col in range(2, 7):
-                c = ws.cell(row=rr, column=col, value="N/A")
-                c.alignment = Alignment(horizontal="center")
-        else:
-            ws.cell(row=rr, column=2, value=row["Tc"])
-            ws.cell(row=rr, column=3, value=row["MW"])
-            ws.cell(row=rr, column=4, value=row["gamma"])
-            ws.cell(row=rr, column=5, value=row["Cstar"])
-            ws.cell(row=rr, column=6, value=row["Isp"])
-        for col in range(1, 7):
-            ws.cell(row=rr, column=col).font = NORMAL_FONT
-    ws.cell(row=header_row + 1, column=2).number_format = "0.0"
-    for col_letter, fmt in zip("BCDEF", ["0.0", "0.00", "0.000", "0.0", "0.0"]):
-        for i in range(len(rows)):
-            ws[f"{col_letter}{header_row+1+i}"].number_format = fmt
-
-    for col, w in zip("ABCDEF", [10, 10, 12, 10, 12, 12]):
-        ws.column_dimensions[col].width = w
-    ws.freeze_panes = f"A{header_row+1}"
-
-    # --- decimated table (every 10th row, MR step 0.1) used only as chart source,
-    #     so charts stay light/responsive while the full 0.01-step table above
-    #     keeps the requested resolution intact.
-    DECI_STEP = 10
-    deci_header_col = 8  # column H
-    for j, h in enumerate(DATA_HEADERS):
-        c = ws.cell(row=header_row, column=deci_header_col + j, value=h)
-        c.font = HEADER_FONT
-        c.fill = HEADER_FILL
-        c.alignment = Alignment(horizontal="center")
-    ws.cell(row=header_row - 1, column=deci_header_col,
-            value="グラフ用間引きデータ (MR 0.1刻み・チャート描画専用、上表と同一ソース)").font = NOTE_FONT
-
-    deci_rows = rows[::DECI_STEP]
-    for i, row in enumerate(deci_rows):
-        rr = header_row + 1 + i
-        ws.cell(row=rr, column=deci_header_col, value=row["MR"])
-        if row["Tc"] is None:
-            for col in range(deci_header_col + 1, deci_header_col + 6):
-                ws.cell(row=rr, column=col, value="N/A")
-        else:
-            ws.cell(row=rr, column=deci_header_col + 1, value=row["Tc"])
-            ws.cell(row=rr, column=deci_header_col + 2, value=row["MW"])
-            ws.cell(row=rr, column=deci_header_col + 3, value=row["gamma"])
-            ws.cell(row=rr, column=deci_header_col + 4, value=row["Cstar"])
-            ws.cell(row=rr, column=deci_header_col + 5, value=row["Isp"])
-        for col in range(deci_header_col, deci_header_col + 6):
-            ws.cell(row=rr, column=col).font = NORMAL_FONT
-    for col, w in zip("HIJKLM", [10, 10, 12, 10, 12, 12]):
-        ws.column_dimensions[col].width = w
-    deci_last_row = header_row + len(deci_rows)
-
-    chart_anchor_col = 15  # column O
     chart_row = 4
-    for idx, mkey in enumerate(METRIC_KEYS):
-        col_idx = deci_header_col + {"Tc": 1, "MW": 2, "gamma": 3, "Cstar": 4, "Isp": 5}[mkey]
+    for mkey in METRIC_KEYS:
         chart = LineChart()
-        chart.title = METRIC_TITLES[mkey] + " vs MR"
+        chart.title = METRIC_TITLES[mkey] + " vs MR — 組合せ比較"
         chart.style = 2
         chart.y_axis.title = METRIC_TITLES[mkey]
         chart.x_axis.title = "MR (O/F)"
-        chart.height = 8
-        chart.width = 16
-        data_ref = Reference(ws, min_col=col_idx, min_row=header_row, max_row=deci_last_row)
-        cats_ref = Reference(ws, min_col=deci_header_col, min_row=header_row + 1, max_row=deci_last_row)
-        chart.add_data(data_ref, titles_from_data=True)
+        chart.height = 10
+        chart.width = 22
+
+        first_sheet_name = f"{COMBOS[0]}-{pt}"
+        cats_ref = Reference(wb[first_sheet_name], min_col=deci_header_col, min_row=header_row_data + 1, max_row=last_row_data)
+        for combo in COMBOS:
+            cws = wb[f"{combo}-{pt}"]
+            col_idx = col_idx_map[mkey]
+            data_ref = Reference(cws, min_col=col_idx, min_row=header_row_data, max_row=last_row_data)
+            chart.add_data(data_ref, titles_from_data=True)
         chart.set_categories(cats_ref)
-        s = chart.series[0]
-        s.graphicalProperties.line.width = 18000
-        s.graphicalProperties.line.solidFill = COMBO_COLORS[combo]
-        s.smooth = False
-        chart.legend = None
-        anchor_cell = f"{get_column_letter(chart_anchor_col)}{chart_row}"
+        for s, combo in zip(chart.series, COMBOS):
+            s.graphicalProperties.line.width = 16000
+            s.graphicalProperties.line.solidFill = COMBO_COLORS[combo]
+            s.smooth = False
+        for s, combo in zip(chart.series, COMBOS):
+            s.tx = SeriesLabel(v=COMBO_LABELS[combo])
+        chart.legend.position = "b"
+        anchor_cell = f"C{chart_row}"
         ws.add_chart(chart, anchor_cell)
-        chart_row += 17
+        chart_row += 21
 
-    print(f"{sheet_name} sheet created ({len(rows)} rows, {len(deci_rows)}-pt charts x5)")
-
-# ----------------------------------------------------------------------------
-# Sheet 10: 比較グラフ (overlay all 6 combos per metric)
-# ----------------------------------------------------------------------------
-ws = wb.create_sheet("比較グラフ")
-ws.sheet_view.showGridLines = False
-ws["A1"] = "組合せ比較グラフ (Pc = %.2f MPa, ε = %.0f)" % (PC_MPA, EPS)
-ws["A1"].font = TITLE_FONT
-ws["A2"] = "各グラフは6組合せを重ねて表示。横軸 MR=0.00〜10.00。凡例の各系列は右側の個別データシートを参照。"
-ws["A2"].font = SUBTITLE_FONT
-ws.column_dimensions["A"].width = 14
-
-DECI_STEP = 10
-deci_header_col = 8  # column H on each combo sheet (decimated chart-source table)
-col_idx_map = {"Tc": deci_header_col + 1, "MW": deci_header_col + 2, "gamma": deci_header_col + 3,
-               "Cstar": deci_header_col + 4, "Isp": deci_header_col + 5}
-header_row_data = 4  # header row on each combo sheet
-last_row_data = header_row_data + len(DATA[COMBOS[0]][::DECI_STEP])
-
-chart_row = 4
-for mkey in METRIC_KEYS:
-    chart = LineChart()
-    chart.title = METRIC_TITLES[mkey] + " vs MR — 組合せ比較"
-    chart.style = 2
-    chart.y_axis.title = METRIC_TITLES[mkey]
-    chart.x_axis.title = "MR (O/F)"
-    chart.height = 10
-    chart.width = 22
-
-    cats_ref = Reference(wb[COMBOS[0]], min_col=deci_header_col, min_row=header_row_data + 1, max_row=last_row_data)
-    for combo in COMBOS:
-        cws = wb[combo]
-        col_idx = col_idx_map[mkey]
-        data_ref = Reference(cws, min_col=col_idx, min_row=header_row_data, max_row=last_row_data)
-        chart.add_data(data_ref, titles_from_data=True)
-    chart.set_categories(cats_ref)
-    for s, combo in zip(chart.series, COMBOS):
-        s.tx = None
-        from openpyxl.chart.series import SeriesLabel
-        from openpyxl.chart.data_source import StrRef
-        s.graphicalProperties.line.width = 16000
-        s.graphicalProperties.line.solidFill = COMBO_COLORS[combo]
-        s.smooth = False
-    # relabel series with combo names explicitly
-    for s, combo in zip(chart.series, COMBOS):
-        s.tx = SeriesLabel(v=COMBO_LABELS[combo])
-    chart.legend.position = "b"
-    anchor_cell = f"C{chart_row}"
-    ws.add_chart(chart, anchor_cell)
-    chart_row += 21
-
-print("比較グラフ sheet created")
+    print(f"{cmp_sheet_name} sheet created")
 
 out_path = os.path.join(HERE, "..", "推進薬データベース.xlsx")
 wb.save(out_path)
