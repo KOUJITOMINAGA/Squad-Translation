@@ -962,5 +962,47 @@
     "slides": [
       36
     ]
+  },
+  "E7E6E6": {
+    "target_role": "lt2",
+    "note": "薄グレー(グラフ「その他」等の背景系)→ライト",
+    "slides": [],
+    "target_hex": "ACCBF9"
+  },
+  "93C3F3": {
+    "target_role": "accent2",
+    "note": "パステル青→アクセント2(中間ブルー)",
+    "slides": [],
+    "target_hex": "629DD1"
+  },
+  "A6C7E4": {
+    "target_role": "accent2",
+    "note": "パステル青→アクセント2(中間ブルー)",
+    "slides": [],
+    "target_hex": "629DD1"
+  },
+  "9ABFDD": {
+    "target_role": "accent2",
+    "note": "パステル青→アクセント2(中間ブルー)",
+    "slides": [],
+    "target_hex": "629DD1"
+  },
+  "D7E6F2": {
+    "target_role": "lt2",
+    "note": "淡い青の背景タイント→ライト",
+    "slides": [],
+    "target_hex": "ACCBF9"
+  },
+  "FFD700": {
+    "target_role": "hlink",
+    "note": "金色(テーマに該当色なし)→サブアクセント(臙脂・強調色)として代替",
+    "slides": [],
+    "target_hex": "B94047"
+  },
+  "383838": {
+    "target_role": "dk1",
+    "note": "濃グレー・黒→本文黒",
+    "slides": [],
+    "target_hex": "262626"
   }
 }
