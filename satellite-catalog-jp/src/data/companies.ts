@@ -7,7 +7,7 @@ export const companies: Company[] = [
     country: "アメリカ合衆国",
     hq: "コロラド州ラファイエット",
     founded: "2008年",
-    subsystems: ["adcs", "bus"],
+    subsystems: ["adcs"],
     summary:
       "スタートラッカーとリアクションホイールを統合した姿勢制御ユニット「XACT」シリーズで知られるADCS大手。",
     description:
@@ -63,7 +63,7 @@ export const companies: Company[] = [
     country: "スウェーデン",
     hq: "ウプサラ",
     founded: "2005年（法人設立）",
-    subsystems: ["power", "bus"],
+    subsystems: ["power"],
     summary:
       "CubeSat向け電源システムの草分け的存在。STARBUCKシリーズのEPS/PCDUとOPTIMUSバッテリーで世界中に採用実績を持つ。",
     description:
@@ -77,7 +77,7 @@ export const companies: Company[] = [
     country: "デンマーク",
     hq: "オールボー",
     founded: "2007年",
-    subsystems: ["power", "bus"],
+    subsystems: ["power"],
     summary:
       "オールボー大学発のナノサット企業。NanoPowerシリーズの電源系と衛星プラットフォームを幅広く提供する。",
     description:
@@ -189,7 +189,7 @@ export const companies: Company[] = [
     country: "日本",
     hq: "東京都港区",
     founded: "1956年に宇宙関連事業を開始",
-    subsystems: ["bus", "comms"],
+    subsystems: ["bus"],
     summary:
       "日本初の人工衛星「おおすみ」の開発にも関わった老舗総合電機メーカー。地球観測衛星バス「NEXTAR」を展開。",
     description:
@@ -231,7 +231,7 @@ export const companies: Company[] = [
     country: "オランダ",
     hq: "デルフト",
     founded: "2006年",
-    subsystems: ["structures"],
+    subsystems: ["mechanical"],
     summary:
       "世界で最も多く飛行しているCubeSatデプロイヤー「ISIPOD」「QuadPack」を手がけるオランダの草分け的企業。",
     description:
@@ -245,7 +245,7 @@ export const companies: Company[] = [
     country: "アメリカ合衆国",
     hq: "カリフォルニア州サンフランシスコ",
     founded: "CubeSat黎明期から製品供給",
-    subsystems: ["structures", "cdh"],
+    subsystems: ["mechanical", "cdh"],
     summary:
       "CubeSat標準の礎を築いた「CubeSat Kit」構造体とフライトコンピュータ「MBM2」で知られるパイオニア企業。",
     description:
@@ -301,13 +301,14 @@ export const companies: Company[] = [
     country: "イタリア",
     hq: "ミラノ",
     founded: "2014年",
-    subsystems: ["ground"],
+    subsystems: [],
+    serviceOnly: true,
     summary:
       "Ground-Segment-as-a-Serviceのパイオニア。19拠点・40局超のRF／光地上局ネットワークを展開するイタリア企業。",
     description:
-      "Leaf Spaceは2014年、Giovanni Pandolfi氏、Jonata Puglia氏、Matteo Boiocchi氏、Michele Messina氏によってミラノで設立された、地上局サービス（Ground-Segment-as-a-Service）専業のニュースペース企業。衛星運用者向けにRF・光通信双方に対応した世界分散型の地上局ネットワークを運用しており、2025年時点で19拠点・40局以上に拡大している。ネットワークサービス「LeafKey」を通じて、衛星地上間の通信インフラをサブスクリプション的に提供する。",
+      "Leaf Spaceは2014年、Giovanni Pandolfi氏、Jonata Puglia氏、Matteo Boiocchi氏、Michele Messina氏によってミラノで設立された、地上局サービス（Ground-Segment-as-a-Service）専業のニュースペース企業。衛星運用者向けにRF・光通信双方に対応した世界分散型の地上局ネットワークを運用しており、2025年時点で19拠点・40局以上に拡大している。ネットワークサービス「LeafKey」を通じて、衛星地上間の通信インフラをサブスクリプション的に提供する。地上局ネットワークサービスは本カタログの9系統（部品・プラットフォーム）には該当しないため、製品カタログには掲載せず企業情報のみ掲載しています。",
     website: "leaf.space",
-    tags: ["地上系", "地上局ネットワーク", "GSaaS"],
+    tags: ["地上局サービス", "GSaaS", "サービス"],
   },
   {
     slug: "ksat",
@@ -315,13 +316,14 @@ export const companies: Company[] = [
     country: "ノルウェー",
     hq: "トロムソ",
     founded: "2001年12月",
-    subsystems: ["ground"],
+    subsystems: [],
+    serviceOnly: true,
     summary:
       "極軌道衛星に強みを持つ世界最大級の地上局ネットワーク運営会社。280基超のアンテナを26拠点で展開。",
     description:
-      "KSATは2001年12月に設立され、ノルウェー・トロムソに本社を置く地上局・地球観測サービスの大手。Space Norway ASとKongsberg Defence & Aerospace ASが50%ずつ出資する。トロムソ（北緯69度）、スバールバル諸島のSvalSat（北緯78度）、南極のTrollSatステーション（南緯72度）を中心に、世界26拠点・280基以上のアンテナを運用し、極軌道衛星や静止衛星に対してTT&C、高速ダウンリンク、低遅延データ配信を提供する。Ground Station as a Service（GSaaS）という概念を最初に提唱した企業としても知られる。",
+      "KSATは2001年12月に設立され、ノルウェー・トロムソに本社を置く地上局・地球観測サービスの大手。Space Norway ASとKongsberg Defence & Aerospace ASが50%ずつ出資する。トロムソ（北緯69度）、スバールバル諸島のSvalSat（北緯78度）、南極のTrollSatステーション（南緯72度）を中心に、世界26拠点・280基以上のアンテナを運用し、極軌道衛星や静止衛星に対してTT&C、高速ダウンリンク、低遅延データ配信を提供する。Ground Station as a Service（GSaaS）という概念を最初に提唱した企業としても知られる。地上局ネットワークサービスは本カタログの9系統（部品・プラットフォーム）には該当しないため、製品カタログには掲載せず企業情報のみ掲載しています。",
     website: "ksat.no",
-    tags: ["地上系", "地上局ネットワーク", "極軌道"],
+    tags: ["地上局サービス", "GSaaS", "極軌道", "サービス"],
   },
   {
     slug: "axelspace",
@@ -336,6 +338,62 @@ export const companies: Company[] = [
       "Axelspaceは2008年、中村友哉氏と宮下直己氏らによって設立された東京大学・東京工業大学発の超小型衛星企業。2003年に世界初のCubeSat打上げに携わった経験から超小型衛星の社会的可能性を確信した中村CEOが、ウェザーニューズとの共同研究をきっかけに会社を立ち上げた。地球観測プラットフォーム「AxelGlobe」は超小型衛星「GRUS」のコンステレーションによる高解像度観測データを提供し、「AxelLiner」は超小型衛星の設計から製造・打上げ・軌道上運用までをワンストップで提供するミッションサービス。創業以来11機の衛星を開発・運用しており、2025年8月には持株会社Axelspace Holdingsが東証グロース市場に上場した。",
     website: "axelspace.com",
     tags: ["衛星バス", "地球観測", "国内メーカー", "超小型衛星"],
+  },
+  {
+    slug: "beyond-gravity",
+    name: "Beyond Gravity（旧RUAG Space）",
+    country: "スイス",
+    hq: "チューリッヒ（スウェーデン・オーストリア・ドイツ・フィンランド・米国にも拠点）",
+    founded: "1970年代後半に起源、2022年に現社名へ改称",
+    subsystems: ["gse"],
+    summary:
+      "衛星コンテナやトローリーなど、輸送・保管・インテグレーション用のメカニカルGSEを手がける欧州宇宙機器大手。",
+    description:
+      "Beyond Gravityは1970年代後半、Oerlikon Contraves（後のOerlikon Space）の下請けとしてスイス・エムメンでアリアンロケットのフェアリング組立を担ったことに起源を持つ。スイス政府系企業としてMecanex、HTSを統合し、2008年にスウェーデンのSaab Space、Austrian Aerospaceを、2009年にOerlikon Space（旧Contraves Space）の宇宙事業を統合してRUAG Spaceとなった。2022年に現社名Beyond Gravityに改称。スイス・スウェーデン・オーストリア・ドイツ・フィンランド・米国の6か国で事業を展開し、衛星専用コンテナやテストアダプタ接続用クランプバンドなど、輸送・保管・インテグレーション工程を支えるメカニカルGSEを提供している。",
+    website: "beyondgravity.com",
+    tags: ["GSE", "メカニカルGSE", "輸送・保管"],
+  },
+  {
+    slug: "celestia-sts",
+    name: "Celestia STS",
+    country: "オランダ",
+    hq: "オランダ（欧州複数拠点）",
+    founded: "1985年（前身のSatellite Services B.V.として）",
+    subsystems: ["gse"],
+    summary:
+      "ESAミッションの8割以上で採用されるEGSE（電気的地上支援機材）と衛星試験システムの専業メーカー。",
+    description:
+      "Celestia STS（Celestia Satellite Test & Simulation）は、1985年にSatellite Services B.V.（SSBV）として設立され、2016年にCelestia Technologies Groupの傘下入りした後、現社名に改称した。衛星・サブシステムメーカーが打上げ前に電気的機能を検証するためのEGSE（Electrical Ground Support Equipment）と、TT&C（テレメトリ・追跡・コマンド）モデムやシミュレーションシステムを専門とする。標準化ツールからフルカスタム構成まで対応する試験機材は、ESAミッションの80%以上で採用されてきた実績を持ち、Airbus Defence & Space、Thales Alenia Space、OHB、SSTLなど欧州の主要インテグレーターに供給している。",
+    website: "celestia-sts.com",
+    tags: ["GSE", "エレクトリカルGSE", "衛星試験", "EGSE"],
+  },
+  {
+    slug: "dragonfly-aerospace",
+    name: "Dragonfly Aerospace",
+    country: "南アフリカ",
+    hq: "ステレンボッシュ（ケープタウン近郊）",
+    founded: "2019年",
+    subsystems: ["payload"],
+    summary:
+      "CubeSatからマイクロサットまで対応する高性能光学イメージャーを手がける南アフリカの新興宇宙企業。",
+    description:
+      "Dragonfly Aerospaceは2019年、Brian Dean氏率いる5人のエンジニアによってケープタウン近郊ステレンボッシュ・テクノパークで設立された、南アフリカ最大級の民間宇宙企業の一つ。50〜150kg級のスモールサットや1〜6U CubeSatに搭載できる小型・高性能な電気光学（EO）イメージャーを設計・製造しており、製品ラインには「Raptor」「Mantis」「Gecko」「Chameleon」「Caiman」などがある。高度500km前後の低軌道からの地球観測を、商用・科学双方の用途向けに提供している。",
+    website: "dragonflyaerospace.com",
+    tags: ["ペイロード", "光学イメージャー", "地球観測"],
+  },
+  {
+    slug: "simera-sense",
+    name: "Simera Sense",
+    country: "南アフリカ",
+    hq: "サマセットウェスト（ケープタウン近郊）",
+    founded: "南アフリカのケープタウン宇宙産業クラスターに拠点",
+    subsystems: ["payload"],
+    summary:
+      "1U〜12U CubeSat向けの小型地球観測カメラ「xScape」シリーズで知られる南アフリカのペイロードメーカー。",
+    description:
+      "Simera Senseはケープタウン近郊サマセットウェストに拠点を置く、CubeSpaceやDragonfly Aerospaceと並ぶケープタウンの宇宙産業クラスターを代表する企業の一つ。1U・1.5U・12UといったCubeSatフォームファクタ向けに設計された小型地球観測カメラ「xScape50」「xScape100」「xScape200」シリーズを展開し、限られた衛星リソースの中で高い地上分解能を実現する光学ペイロードとして、多くの新興衛星コンステレーション事業者に採用されている。",
+    website: "simera-sense.com",
+    tags: ["ペイロード", "光学イメージャー", "CubeSatカメラ"],
   },
 ];
 

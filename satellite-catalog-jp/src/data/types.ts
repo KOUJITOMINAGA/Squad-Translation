@@ -1,19 +1,28 @@
 export type SubsystemSlug =
+  | "gse"
   | "adcs"
   | "cdh"
   | "comms"
+  | "mechanical"
+  | "payload"
   | "power"
   | "propulsion"
-  | "structures"
-  | "bus"
-  | "ground";
+  | "bus";
 
 export interface Subsystem {
+  code: string;
   slug: SubsystemSlug;
   name: string;
+  nameEn: string;
   shortName: string;
   description: string;
-  icon: string;
+}
+
+export interface Category {
+  slug: string;
+  subsystem: SubsystemSlug;
+  nameEn: string;
+  nameJa: string;
 }
 
 export interface Company {
@@ -27,6 +36,7 @@ export interface Company {
   description: string;
   website: string;
   tags: string[];
+  serviceOnly?: boolean;
 }
 
 export interface ProductSpec {
