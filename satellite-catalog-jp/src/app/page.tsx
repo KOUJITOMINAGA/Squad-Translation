@@ -32,7 +32,7 @@ export default function Home() {
 
       <div className="relative z-10 mx-auto -mt-16 max-w-3xl px-4 sm:-mt-20 sm:px-6">
         <form
-          action="/search"
+          action="/search/"
           method="GET"
           className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xl sm:flex-row sm:items-center"
         >

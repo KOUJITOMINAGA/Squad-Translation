@@ -25,7 +25,7 @@ export default function ComponentsHubPage() {
         姿勢制御・電源・推進・通信・機構・観測ペイロード・地上支援機材（GSE）・衛星バスまで、9系統から探せます。
       </p>
 
-      <form action="/search" method="GET" className="mt-6 flex max-w-xl gap-2">
+      <form action="/search/" method="GET" className="mt-6 flex max-w-xl gap-2">
         <input
           type="text"
           name="q"

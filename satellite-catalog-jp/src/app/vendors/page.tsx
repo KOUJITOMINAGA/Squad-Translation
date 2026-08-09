@@ -1,28 +1,16 @@
+"use client";
+
 import Link from "next/link";
-import type { Metadata } from "next";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { companies } from "@/data/companies";
 import { subsystems } from "@/data/subsystems";
 import VendorCard from "@/components/VendorCard";
 
-export const metadata: Metadata = {
-  title: "企業一覧",
-  description: "衛星部品・衛星バス・地上支援機材（GSE）を手がける世界のメーカー・サービス事業者一覧。",
-};
-
-type SearchParams = { [key: string]: string | string[] | undefined };
-
-function toSingle(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value;
-}
-
-export default async function VendorsPage({
-  searchParams,
-}: {
-  searchParams: Promise<SearchParams>;
-}) {
-  const params = await searchParams;
-  const q = toSingle(params.q)?.trim().toLowerCase() ?? "";
-  const subsystemFilter = toSingle(params.subsystem) ?? "";
+function VendorsContent() {
+  const searchParams = useSearchParams();
+  const q = (searchParams.get("q") ?? "").trim().toLowerCase();
+  const subsystemFilter = searchParams.get("subsystem") ?? "";
 
   const filtered = companies.filter((c) => {
     if (subsystemFilter && !c.subsystems.includes(subsystemFilter as (typeof c.subsystems)[number])) {
@@ -44,7 +32,7 @@ export default async function VendorsPage({
 
       <div className="mt-8 flex flex-wrap gap-2">
         <Link
-          href="/vendors"
+          href="/vendors/"
           className={`rounded-full px-3 py-1.5 text-sm ${
             !subsystemFilter ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
           }`}
@@ -54,7 +42,7 @@ export default async function VendorsPage({
         {subsystems.map((s) => (
           <Link
             key={s.slug}
-            href={{ pathname: "/vendors", query: { subsystem: s.slug, ...(q && { q }) } }}
+            href={{ pathname: "/vendors/", query: { subsystem: s.slug, ...(q && { q }) } }}
             className={`rounded-full px-3 py-1.5 text-sm ${
               subsystemFilter === s.slug ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
@@ -64,7 +52,7 @@ export default async function VendorsPage({
         ))}
       </div>
 
-      <form action="/vendors" method="GET" className="mt-6 flex max-w-md gap-2">
+      <form action="/vendors/" method="GET" className="mt-6 flex max-w-md gap-2">
         <input
           type="text"
           name="q"
@@ -92,5 +80,13 @@ export default async function VendorsPage({
         </div>
       )}
     </div>
+  );
+}
+
+export default function VendorsPage() {
+  return (
+    <Suspense fallback={null}>
+      <VendorsContent />
+    </Suspense>
   );
 }

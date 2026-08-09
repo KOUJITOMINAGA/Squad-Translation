@@ -104,7 +104,7 @@ export default function Header() {
               </button>
             </div>
 
-            <form action="/search" method="GET" className="mt-6 flex gap-2">
+            <form action="/search/" method="GET" className="mt-6 flex gap-2">
               <input
                 type="text"
                 name="q"

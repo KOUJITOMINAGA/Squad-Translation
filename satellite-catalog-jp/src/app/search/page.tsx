@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
-import type { Metadata } from "next";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { products } from "@/data/products";
 import { companies } from "@/data/companies";
 import { categories } from "@/data/categories";
@@ -8,24 +11,9 @@ import ProductCard from "@/components/ProductCard";
 import VendorCard from "@/components/VendorCard";
 import CategoryIcon from "@/components/CategoryIcon";
 
-export const metadata: Metadata = {
-  title: "検索結果",
-  description: "部品・企業・カテゴリを横断して検索します。",
-};
-
-type SearchParams = { [key: string]: string | string[] | undefined };
-
-function toSingle(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value;
-}
-
-export default async function SearchPage({
-  searchParams,
-}: {
-  searchParams: Promise<SearchParams>;
-}) {
-  const params = await searchParams;
-  const q = toSingle(params.q)?.trim().toLowerCase() ?? "";
+function SearchContent() {
+  const searchParams = useSearchParams();
+  const q = (searchParams.get("q") ?? "").trim().toLowerCase();
 
   const matchedProducts = q
     ? products.filter((p) => {
@@ -55,7 +43,7 @@ export default async function SearchPage({
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
       <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">検索結果</h1>
 
-      <form action="/search" method="GET" className="mt-6 flex max-w-xl gap-2">
+      <form action="/search/" method="GET" className="mt-6 flex max-w-xl gap-2">
         <input
           type="text"
           name="q"
@@ -77,7 +65,7 @@ export default async function SearchPage({
         <div className="mt-8 rounded-lg border border-dashed border-slate-300 p-10 text-center text-slate-500">
           「{q}」に一致する結果が見つかりませんでした。
           <p className="mt-2 text-sm">
-            <Link href="/components" className="text-sky-700 hover:text-sky-900">
+            <Link href="/components/" className="text-sky-700 hover:text-sky-900">
               部品カタログから探す
             </Link>
           </p>
@@ -98,7 +86,7 @@ export default async function SearchPage({
                   return (
                     <Link
                       key={c.slug}
-                      href={`/components/${c.subsystem}/${c.slug}`}
+                      href={`/components/${c.subsystem}/${c.slug}/`}
                       className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 hover:border-slate-400"
                     >
                       <CategoryIcon category={c.slug} className="h-4 w-4 text-slate-500" />
@@ -135,5 +123,13 @@ export default async function SearchPage({
         </div>
       )}
     </div>
+  );
+}
+
+export default function SearchPage() {
+  return (
+    <Suspense fallback={null}>
+      <SearchContent />
+    </Suspense>
   );
 }
